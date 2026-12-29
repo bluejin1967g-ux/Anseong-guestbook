@@ -79,11 +79,10 @@
     var ex = cfg.exhibition || {};
     $('aSub').textContent = (ex.title || '') + ' · ' + (ex.period || '');
 
-    var mode = store.getMode();
-    $('modeText').textContent = mode === 'local' ? '미리보기 모드 (로컬 저장소)'
-      : (mode === 'firebase' ? '실시간 연결 · Firebase' : '실시간 연결 · Supabase');
-
     store.init().then(function () {
+      var mode = store.getMode();
+      $('modeText').textContent = mode === 'local' ? '미리보기 모드 (로컬 저장소)'
+        : (mode === 'firebase' ? '실시간 연결 · Firebase' : '실시간 연결 · Supabase');
       store.subscribe(scheduleRefresh);
       return load();
     }).catch(function (err) {
@@ -109,7 +108,11 @@
       render();
     }).catch(function (err) {
       if (window.console) console.error(err);
-      toast('목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      if (err && /Firebase\s+401|Permission denied/i.test(err.message || '')) {
+        toast('Firebase 권한 거부 — Realtime Database 규칙을 게시해 주세요.');
+      } else {
+        toast('목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
     });
   }
 
