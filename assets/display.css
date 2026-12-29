@@ -217,25 +217,33 @@ body.page-display {
 .d-cycle {
   display: flex;
   flex-direction: column;
-  gap: 44px;
-  padding-bottom: 44px;
+  gap: 28px;
+  padding-bottom: 28px;
 }
 
+/* ── 모니터 카드: 왼쪽 원형 마음 배지 + 오른쪽 한 열(닉네임 위·감상 글 아래) ──
+   1080×1920 무대 기준. 카드 높이는 내용만큼 자동입니다(고정 높이·min-height 없음).
+   짧은 글은 짧은 카드, 긴 글은 긴 카드. 카드 사이 간격 28px은 위쪽 테이프 조각
+   (::before, top:-22px, 회전 포함 약 19.5px 위로 돌출)이 앞 카드와 겹치지 않을 만큼입니다. */
 .d-card {
   flex: none;
   width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+  padding: 30px 40px;
+}
+
+/* 오른쪽 한 열: 닉네임(위) + 감상 글(아래). 남는 너비를 모두 쓰고 줄바꿈은 안에서 처리 */
+.d-card .d-card-main {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* ── 모니터 카드의 마음 배지: 크고 또렷한 원형 ────────────────────────
-   1080×1920 무대 기준. 카드 상단 왼쪽에 --mood 색을 꽉 채운 원(지름 96px)을 두고,
-   그 옆에 닉네임, 그 아래에 감상 글을 놓습니다. (display.css에서만 스코프 —
-   theme.css의 .mood-pill은 폰 완료 화면 등에서 그대로 씀) */
-.d-card .d-card-head {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 16px;
-}
+   --mood 색을 꽉 채운 원(지름 96px)을 카드 왼쪽에 두고, 오른쪽 열 위에 닉네임,
+   그 아래에 감상 글이 옵니다. (display.css에서만 스코프 — theme.css의 .mood-pill은
+   폰 완료 화면 등에서 그대로 씀) */
 
 .d-card .mood-pill {
   flex: none;
@@ -262,6 +270,8 @@ body.page-display {
 }
 
 .d-card .note-nick {
+  display: block;
+  margin-bottom: 4px;
   min-width: 0;
   font-size: 32px;
   font-weight: 700;
