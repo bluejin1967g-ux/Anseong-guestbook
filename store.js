@@ -17,8 +17,20 @@
   var SETTINGS_KEY = 'anseong-guestbook:v1:settings';
   var TAB_ID = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 
+  /* 예약 키(2026-12-30) — id가 '__'로 시작하는 기록은 방명록이 아닙니다.
+     지금은 모니터 설정(__settings) 하나만 씁니다. Firebase 라이브 규칙은 entries 아래만
+     읽고 쓰기를 허용하므로(규칙을 다시 게시하지 않아도 되도록) 설정도 entries/__settings에
+     방명록 검증을 통과하는 모양(text 120자 이내·nickname 12자 이내·mood 5종 중 하나)으로
+     저장합니다. text 안에 JSON 문자열 {maxVisibleRecent, scrollSpeedStep}을 넣습니다.
+     이 접두사가 붙은 기록은 목록·개수·CSV·모니터·알림 어디에도 방명록으로 나오지 않으며
+     (store.list에서 한 곳에 걸러 냄) 숨김·삭제로 바꿀 수 없습니다. */
+  var RESERVED_ID_PREFIX = '__';
+  var SETTINGS_ENTRY_ID = '__settings';
+  var SETTINGS_ENTRY_NICKNAME = '설정';
+  var SETTINGS_ENTRY_MOOD = '평온';
+
   /* 모니터 설정(2026-12-30) — 관리자 화면에서 바꾸는 값. Firebase 모드에서는 RTDB의
-     settings/wall/{maxVisibleRecent, scrollSpeedStep}에 저장하고, 로컬(미리보기) 모드에서는
+     entries/__settings (방명록 모양의 예약 키, text에 JSON)에 저장하고, 로컬(미리보기) 모드에서는
      이 브라우저의 localStorage에만 저장합니다(다른 기기·실제 모니터에는 반영되지 않음).
      scrollSpeedStep 은 1~10단계 정수, px/초 환산은 아래 표(1단계 30 · 5단계 84 · 10단계 150). */
   var SPEED_STEP_PX = [30, 44, 57, 71, 84, 98, 111, 125, 138, 150];
@@ -57,6 +69,33 @@
 
   function makeId() {
     return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function isReservedId(id) {
+    return String(id == null ? '' : id).indexOf(RESERVED_ID_PREFIX) === 0;
+  }
+
+  function isReservedEntry(entry) {
+    return !entry || isReservedId(entry.id);
+  }
+
+  /* settings 객체 → entries/__settings.text 에 넣을 JSON 문자열.
+     라이브 규칙의 text 길이 제한(120자) 안에 넉넉히 들어갑니다(두 값 모두 최대여도 44자). */
+  function encodeSettingsText(s) {
+    var out = {};
+    var n = toIntInRange(s && s.maxVisibleRecent, 1, 100);
+    var st = toIntInRange(s && s.scrollSpeedStep, 1, 10);
+    if (n !== null) out.maxVisibleRecent = n;
+    if (st !== null) out.scrollSpeedStep = st;
+    return JSON.stringify(out);
+  }
+
+  function decodeSettingsText(text) {
+    if (typeof text !== 'string') return {};
+    try {
+      var o = JSON.parse(text);
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
   }
 
   function normalizeText(value) {
@@ -249,7 +288,7 @@
       if (raw == null) return [];
       try {
         var arr = JSON.parse(raw);
-        return Array.isArray(arr) ? arr.map(normalizeEntry) : [];
+        return Array.isArray(arr) ? arr.map(normalizeEntry).filter(function (e) { return !isReservedEntry(e); }) : [];
       } catch (e) { return []; }
     }
 
@@ -469,7 +508,7 @@
       seedSample: function (entries) {
         return Promise.all(entries.map(function (e) { return api.add(e); })).then(function () { return entries.length; });
       },
-      // Supabase 모드에서는 모니터 설정(RTDB settings)을 지원하지 않습니다 — 읽기는 빈 값, 저장은 안내 오류
+      // Supabase 모드에서는 모니터 설정을 지원하지 않습니다 — 읽기는 빈 값, 저장은 안내 오류
       getSettings: function () { return Promise.resolve({}); },
       saveSettings: function () { return Promise.reject(new Error('모니터 설정 저장은 Firebase 모드에서만 지원해요.')); },
       startWatching: function () {
@@ -502,7 +541,8 @@
     var base = String(cfg.databaseURL || '').replace(/\/+$/, '');
     if (!base) throw new Error('config.js의 firebase.databaseURL을 채워 주세요.');
     var endpoint = base + '/entries';
-    var settingsEndpoint = base + '/settings/wall';
+    // 모니터 설정은 규칙상 쓰기가 열린 entries 아래의 예약 키(__settings)에 방명록 모양으로 저장합니다.
+    var settingsEntryPath = endpoint + '/' + SETTINGS_ENTRY_ID;
     var lastSig = null;
     var started = false;
     var source = null;
@@ -530,6 +570,7 @@
       var out = [];
       if (map && typeof map === 'object') {
         Object.keys(map).forEach(function (key) {
+          if (isReservedId(key)) return; // __settings 같은 예약 키는 방명록이 아님
           var v = map[key];
           if (v && typeof v === 'object') {
             out.push(normalizeEntry({
@@ -574,17 +615,41 @@
         return request(endpoint + '/' + encodeURIComponent(id) + '.json', { method: 'DELETE' });
       },
       clearAll: function () {
-        return request(endpoint + '.json', { method: 'DELETE' });
+        // entries 루트 삭제는 규칙상 거부되므로(id별로만 쓰기 허용) 하나씩 지웁니다.
+        // 예약 키(__settings)는 지우지 않고 남겨 모니터 설정을 보존합니다.
+        return request(endpoint + '.json').then(function (map) {
+          var keys = (map && typeof map === 'object') ? Object.keys(map).filter(function (k) { return !isReservedId(k); }) : [];
+          return Promise.all(keys.map(function (k) {
+            return request(endpoint + '/' + encodeURIComponent(k) + '.json', { method: 'DELETE' });
+          }));
+        });
       },
       seedSample: function (entries) {
         return Promise.all(entries.map(function (e) { return api.add(e); })).then(function () { return entries.length; });
       },
-      // 모니터 설정: RTDB settings/wall/{maxVisibleRecent, scrollSpeedStep} (규칙에 이 경로 읽기/쓰기 허용 필요)
+      // 모니터 설정: RTDB entries/__settings (방명록 모양 — text에 JSON 문자열)
       getSettings: function () {
-        return request(settingsEndpoint + '.json');
+        return request(settingsEntryPath + '.json').then(function (node) {
+          if (!node || typeof node !== 'object') return {};
+          return decodeSettingsText(node.text);
+        });
       },
       saveSettings: function (patch) {
-        return request(settingsEndpoint + '.json', { method: 'PATCH', body: patch });
+        // 지금 값 위에 바꾸는 값만 얹어 __settings를 통째로 다시 씁니다(PUT = 규칙의 newData 검증 통과).
+        return api.getSettings().then(function (cur) {
+          var next = normalizeSettings(cur);
+          var p = patch || {};
+          if (p.maxVisibleRecent !== undefined) next.maxVisibleRecent = p.maxVisibleRecent;
+          if (p.scrollSpeedStep !== undefined) next.scrollSpeedStep = p.scrollSpeedStep;
+          var body = {
+            text: encodeSettingsText(next),
+            nickname: SETTINGS_ENTRY_NICKNAME,
+            mood: SETTINGS_ENTRY_MOOD,
+            hidden: false,
+            createdAt: new Date().toISOString()
+          };
+          return request(settingsEntryPath + '.json', { method: 'PUT', body: body }).then(function () { return next; });
+        });
       },
       startSettingsWatching: function () {
         if (settingsStarted) return;
@@ -601,7 +666,7 @@
         settingsPoll = global.setInterval(checkS, 12000);
         try {
           if (typeof global.EventSource !== 'undefined') {
-            settingsSource = new global.EventSource(settingsEndpoint + '.json');
+            settingsSource = new global.EventSource(settingsEntryPath + '.json');
             var onSettings = function (ev) {
               if (!ev || !ev.data || String(ev.data).indexOf('keep-alive') >= 0) return;
               notifySettings();
@@ -665,7 +730,9 @@
     return Promise.resolve()
       .then(function () { return adapter.list(); })
       .then(function (list) {
-        var out = sortEntries((list || []).map(normalizeEntry));
+        // 예약 키(__settings 등)는 방명록이 아니므로 모든 화면·집계·CSV가 이 목록을 씁니다.
+        var out = (list || []).filter(function (e) { return e && !isReservedId(e.id); });
+        out = sortEntries(out.map(normalizeEntry));
         if (!includeHidden) out = out.filter(function (e) { return !e.hidden; });
         return out;
       });
@@ -688,12 +755,24 @@
     });
   };
 
+  function reservedError() {
+    var err = new Error('예약된 항목은 방명록으로 바꿀 수 없어요.');
+    err.reserved = true;
+    return err;
+  }
+
   store.setHidden = function (id, hidden) {
-    return Promise.resolve().then(function () { return adapter.setHidden(String(id), !!hidden); });
+    return Promise.resolve().then(function () {
+      if (isReservedId(id)) throw reservedError();
+      return adapter.setHidden(String(id), !!hidden);
+    });
   };
 
   store.remove = function (id) {
-    return Promise.resolve().then(function () { return adapter.remove(String(id)); });
+    return Promise.resolve().then(function () {
+      if (isReservedId(id)) throw reservedError();
+      return adapter.remove(String(id));
+    });
   };
 
   store.clearAll = function () {
@@ -817,6 +896,8 @@
     return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   };
 
+  store.isReservedId = isReservedId;
+  store.settingsEntryId = SETTINGS_ENTRY_ID;
   store.validateEntry = validateEntry;
   store.entryConfig = entryConfig;
   store.sampleCount = SAMPLES.length;

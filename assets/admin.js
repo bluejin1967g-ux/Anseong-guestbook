@@ -128,7 +128,8 @@
   /* ── 모니터 설정 (2026-12-30)
      - 모니터에 돌릴 최근 감상일기 수: 1~100 정수 입력 + ‘저장’ 버튼
      - 스크롤 속도: 1~10단계 버튼 한 줄(줄이 좁으면 5개씩 두 줄), 누르면 바로 저장
-     저장 위치: Firebase 모드 RTDB settings/wall/{maxVisibleRecent, scrollSpeedStep}
+     저장 위치: Firebase 모드 RTDB entries/__settings (방명록 모양의 예약 키 — text에 JSON, store.js 참고.
+     규칙을 다시 게시하지 않아도 되도록 이미 쓰기가 허용된 entries 아래에 저장)
      (로컬 미리보기 모드는 이 브라우저 localStorage에만 저장 + 안내) */
 
   var settings = { maxVisibleRecent: null, scrollSpeedStep: null };
@@ -210,7 +211,7 @@
       if (window.console) console.error(err);
       var m = (err && err.message) ? err.message : '';
       settingsReadError = /Firebase\s+401|Permission denied/i.test(m)
-        ? '설정을 읽지 못했어요 — Firebase 규칙에 settings 경로 읽기를 허용해 주세요. (지금은 기본값으로 표시)'
+        ? '설정을 읽지 못했어요 — Firebase 규칙에서 entries 읽기가 막혀 있는지 확인해 주세요. (지금은 기본값으로 표시)'
         : '설정을 읽지 못했어요. 잠시 후 다시 시도해 주세요. (지금은 기본값으로 표시)';
       renderSettings();
     });
@@ -218,7 +219,7 @@
 
   function saveFailedText(err) {
     var m = (err && err.message) ? err.message : '';
-    if (/Firebase\s+401|Permission denied/i.test(m)) return '저장하지 못했어요 — Firebase 규칙에 settings 쓰기를 허용해 주세요.';
+    if (/Firebase\s+401|Permission denied/i.test(m)) return '저장하지 못했어요 — Firebase 규칙에서 entries 쓰기가 막혀 있는지 확인해 주세요.';
     if (err && err.validation) return m;
     return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
   }

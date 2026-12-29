@@ -458,7 +458,7 @@
     refreshTimer = window.setTimeout(function () { refreshTimer = null; refresh(); }, 60);
   }
 
-  /* ── 모니터 설정 (관리자 화면 → RTDB settings/wall · 2026-12-30) ────────
+  /* ── 모니터 설정 (관리자 화면 → RTDB entries/__settings · 2026-12-30) ────────
      maxVisibleRecent (1~100) → MAX_RECENT. 바뀌면 refresh()가 목록을 새 개수로 다시 잘라
        rebuild 합니다. rebuild는 offset(스크롤 위치)을 그대로 두므로 보던 자리가 유지됩니다.
      scrollSpeedStep (1~10) → SPEED = 표로 환산한 px/초(1단계 30 · 5단계 84 · 10단계 150).

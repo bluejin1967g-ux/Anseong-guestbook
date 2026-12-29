@@ -101,7 +101,7 @@ py -m http.server 8080
 2. **무료 실시간 DB** — Firebase Realtime Database(추천) 또는 Supabase를 연결합니다.
 
 > **배포 완료 (2026-12-29)** — GitHub 공개 저장소 `bluejin1967g-ux/Anseong-guestbook` (main, GitHub Pages)에 올라가 있으며, 주소는 <https://bluejin1967g-ux.github.io/Anseong-guestbook/> 입니다. 저장소 이름의 `A`가 대문자이므로 Pages 주소도 대소문자를 구분합니다(소문자 `anseong-guestbook` 주소는 404).
-> **Firebase 연결 (2026-12-29)** — `config.js`를 `mode: 'firebase'`, Realtime Database 주소 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app`로 설정해 배포했습니다. **다만 Firebase 콘솔에서 규칙(Rules)을 아직 게시하지 않아 현재 DB 응답이 `401 Permission denied`입니다.** 콘솔 → Realtime Database → 규칙 탭에 아래 §3-2 규칙을 붙여넣고 **게시**를 누르면 됩니다. 게시 전에는 모니터 상단 `LIVE` 배지가 `연결 오류`, 하단 문구가 `연결 오류 · Firebase 권한 거부 (Realtime Database 규칙 게시 필요)`로 표시되고, 게시하면 모니터를 새로고침하지 않아도 자동으로 `LIVE`·`실시간 연결 · Firebase`로 돌아옵니다.
+> **Firebase 연결 (2026-12-29) · 규칙 게시 완료 (2026-12-30 확인)** — `config.js`를 `mode: 'firebase'`, Realtime Database 주소 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app`로 설정해 배포했고, §3-2의 `entries` 규칙이 Firebase 콘솔에 게시되어 방명록 읽기·쓰기·실시간 반영이 정상 동작합니다. 만약 규칙이 게시되지 않은 새 프로젝트라면 콘솔 → Realtime Database → 규칙 탭에 §3-2 규칙을 붙여넣고 **게시**를 누르세요. 게시 전에는 모니터 상단 `LIVE` 배지가 `인터넷 연결 끊김`·`Firebase 권한 거부 (Realtime Database 규칙 게시 필요)`로 표시되고, 게시하면 모니터를 새로고침하지 않아도 자동으로 `LIVE`로 돌아옵니다. 모니터 설정은 이 규칙을 바꾸지 않고도 저장됩니다(아래 참고).
 
 ### 3-1. GitHub Pages에 올리기
 
@@ -133,18 +133,12 @@ py -m http.server 8080
       "$id": {
         ".write": "(newData.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 120 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 12 && (newData.child('mood').val() === '설렘' || newData.child('mood').val() === '감동' || newData.child('mood').val() === '여운' || newData.child('mood').val() === '평온' || newData.child('mood').val() === '위로')) || !newData.exists()"
       }
-    },
-    "settings": {
-      "wall": {
-        ".read": true,
-        ".write": "((newData.child('maxVisibleRecent').exists() && newData.child('maxVisibleRecent').isNumber() && newData.child('maxVisibleRecent').val() >= 1 && newData.child('maxVisibleRecent').val() <= 100) || !newData.child('maxVisibleRecent').exists()) && ((newData.child('scrollSpeedStep').exists() && newData.child('scrollSpeedStep').isNumber() && newData.child('scrollSpeedStep').val() >= 1 && newData.child('scrollSpeedStep').val() <= 10) || !newData.child('scrollSpeedStep').exists())"
-      }
     }
   }
 }
 ```
 
-> **2026-12-30 추가 — `settings` 노드**: 관리자 화면의 ‘모니터 설정’(돌림 글 수 1~100 · 스크롤 속도 1~10단계)을 쓰려면 위 규칙을 Firebase 콘솔 → Realtime Database → 규칙에 **다시 붙여넣고 게시**해야 합니다. 게시 전에는 `settings` 읽기·쓰기가 거부되어 모니터는 `config.js`의 기본값(`maxVisibleRecent` 50 · `scrollSpeedPxPerSec` 84)으로 돌고, 관리자 화면에는 “Firebase 규칙에 settings 경로 읽기/쓰기를 허용해 주세요” 안내가 뜹니다(로컬 저장소로 몰래 대체하지 않음).
+> **2026-12-30 — 모니터 설정도 같은 규칙 안에서 저장합니다**: 관리자 화면의 ‘모니터 설정’(돌림 글 수 1~100 · 스크롤 속도 1~10단계)은 별도 `settings` 노드를 만들지 않고, 이미 읽기·쓰기가 허용된 `entries` 아래의 **예약 키 `entries/__settings`** 에 방명록과 같은 모양(`text`에 설정 JSON 문자열 120자 이내, `nickname: '설정'`, `mood: '평온'`)으로 저장합니다. 그래서 **Firebase 규칙을 다시 게시할 필요가 없습니다** — 위 규칙이 이미 게시되어 있으면 설정 저장도 바로 동작합니다. `__`로 시작하는 키는 방명록 목록·개수·CSV·모니터·새 글 알림에서 모두 제외되며, 숨김·삭제로 바뀌지 않습니다(전체 삭제를 해도 `__settings`는 남아 설정이 보존됩니다). 설정이 없거나 읽을 수 없으면 모니터는 `config.js`의 기본값(`maxVisibleRecent` 50 · `scrollSpeedPxPerSec` 84)으로 돕니다.
 
 4. **데이터** 탭에서 데이터베이스 주소를 확인합니다. 예: `https://anseong-guestbook-default-rtdb.firebaseio.com` (지역을 `asia-southeast1`로 만들면 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app` 형태입니다.)
 5. `config.js`를 아래처럼 고쳐 저장(커밋)합니다. (이 저장소는 이미 아래 주소로 설정되어 있습니다.)
@@ -332,12 +326,19 @@ supabase: {
 - 화면에는 **숨김 아닌 글**만 보이고, 최신순으로 정렬해 `wall.maxVisibleRecent`개(기본 50개)까지가 모니터를 돕니다. 숨긴 글과 51번째 이후 글은 삭제되지 않고 보관만 됩니다(관리자 목록·CSV 포함).
 - 모니터는 최근 글 목록을 이어 붙여 끊김 없는 고리를 만들고 `requestAnimationFrame`으로 위로 흐르게 합니다. (기본 속도 `config.js`의 `wall.scrollSpeedPxPerSec` = **84px/초** — 2026-12-29에 42→84로 2배 상향, 2026-12-30부터 관리자 설정 1~10단계로 바꿀 수 있음. `dt` 기반이라 30Hz TV에서도 같은 속도) 새 글이 도착하면 맨 위로 되감아 1.5초 동안 멈춰 새 카드를 읽게 한 뒤 다시 흐르고, 12초 동안 새 카드를 강조 표시합니다.
 
-### 모니터 설정 데이터 (`settings/wall`)
+### 모니터 설정 데이터 (`entries/__settings` — 예약 키)
 
 ```js
-// Firebase RTDB: settings/wall
-{ maxVisibleRecent: 50, scrollSpeedStep: 5 }   // 둘 다 선택 — 없으면 config 기본값
+// Firebase RTDB: entries/__settings (방명록 모양을 그대로 씀 — 라이브 규칙의 entries 검증을 통과)
+{
+  text: '{"maxVisibleRecent":50,"scrollSpeedStep":5}',  // 설정 JSON 문자열(120자 이내)
+  nickname: '설정', mood: '평온', hidden: false, createdAt: '2026-12-30T...Z'
+}
+// 둘 다 선택 — 없으면 config 기본값
 ```
+
+- 키 이름이 `__`로 시작하는 기록은 방명록이 아닌 **예약 키**로 취급하며, 필터는 `store.js`의 `store.list`(그리고 Firebase 응답 파싱) 한 곳에만 있습니다. 관리자 목록·통계·CSV·모니터 목록·마음 집계·새 글 알림·전체 삭제는 모두 이 필터를 거친 목록을 씁니다. 예약 키는 `store.setHidden`/`store.remove`로 바꿀 수 없게 막혀 있습니다.
+- Firebase 모드에서 `store.saveSettings`는 현재 `entries/__settings`를 읽어 바꾸는 값만 얹은 뒤, 방명록 검증을 통과하는 모양(text=설정 JSON, nickname=‘설정’, mood=‘평온’)으로 통째로 `PUT`합니다.
 
 | 키 | 범위 | 의미 |
 |---|---|---|
@@ -345,7 +346,7 @@ supabase: {
 | `scrollSpeedStep` | 1~10 정수 | 스크롤 속도 단계. 표 `[30, 44, 57, 71, 84, 98, 111, 125, 138, 150]` px/초로 환산(1단계 30 ~ 10단계 150 선형, 5단계 = 84px/초). 바뀌면 재구축 없이 속도 값만 바뀜 |
 
 - 모니터(`display.js`)는 시작 시·실시간 구독(`store.subscribeSettings` — RTDB EventSource + 12초 안전망)으로 이 값을 읽어 적용합니다. 1~100 / 1~10 밖의 값은 무시하고 기본값을 씁니다.
-- 관리자 화면은 설정을 RTDB `settings/wall`에 저장합니다. **로컬(미리보기) 모드**에서는 이 브라우저의 localStorage에만 저장되고 “이 브라우저에서만 바뀐다”는 안내가 화면에 표시됩니다(Supabase 모드는 설정 저장 미지원).
+- 관리자 화면은 설정을 RTDB `entries/__settings`(예약 키)에 저장합니다. **로컬(미리보기) 모드**에서는 이 브라우저의 localStorage(`anseong-guestbook:v1:settings`)에만 저장되고 “이 브라우저에서만 바뀐다”는 안내가 화면에 표시됩니다(Supabase 모드는 설정 저장 미지원).
 - 빠른 속도는 흐름이 어지럽거나 TV 브라우저가 버벅일 수 있어 기본 5단계(84px/초)를 권합니다.
 
 ### 모드별 저장 방식 (`store.js`)
@@ -353,10 +354,10 @@ supabase: {
 | 모드 | 저장 | 실시간 반영 |
 |---|---|---|
 | `local` (기본) | 브라우저 `localStorage` 키 `anseong-guestbook:v1:entries` | 같은 브라우저 탭끼리 `BroadcastChannel('anseong-guestbook:v1')` + `storage` 이벤트 + 1.5초 폴링 안전망 |
-| `firebase` | Realtime DB `entries/<id>` (REST PUT/PATCH/DELETE) | REST 스트리밍(`EventSource`) + 12초 폴링 안전망 |
+| `firebase` | Realtime DB `entries/<id>` (REST PUT/PATCH/DELETE) — 모니터 설정은 예약 키 `entries/__settings` | REST 스트리밍(`EventSource`) + 12초 폴링 안전망 |
 | `supabase` | Postgres `public.entries` (REST) | `supabase-js` 실시간 구독(가능하면) + 3초 폴링 |
 
-- 공통 API: `GuestbookStore.init()`, `.list({includeHidden})`, `.add({text, mood, nickname})`, `.setHidden(id, hidden)`, `.remove(id)`, `.clearAll()`, `.seedSample({append})`, `.subscribe(cb)`
+- 공통 API: `GuestbookStore.init()`, `.list({includeHidden})`, `.add({text, mood, nickname})`, `.setHidden(id, hidden)`, `.remove(id)`, `.clearAll()`, `.seedSample({append})`, `.subscribe(cb)`, `.getSettings()`, `.saveSettings(patch)`, `.subscribeSettings(cb)` — `__`로 시작하는 id는 `list`에서 빠지고 `setHidden`/`remove`가 거부됩니다(`isReservedId`)
 - 검사: `GuestbookStore.validateEntry({text, mood, nickname})` — 빈 글, 글자 수, 링크/아이디, 금칙어, 느낌 선택
 - Supabase 행 컬럼: `id(uuid, 자동), text, mood, nickname, hidden, created_at` ↔ 내부 `createdAt`으로 변환
 - QR: `GuestbookQR.render(요소, 주소, { margin, ecc, dark, light })` — `vendor/qrcode-generator.js`(Kazuhiko Arase, MIT) 사용, SVG로 그림, 외부 CDN 없음
