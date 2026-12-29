@@ -20,8 +20,12 @@
             <span class="d-museum" data-brand-mark="light" data-bind="museum">작은미술관</span>
             <span class="d-live" id="liveBadge"><i class="live-dot" aria-hidden="true"></i>LIVE</span>
           </div>
+          <!-- 2026-12-30: 폰 화면과 같은 포스터 제목 이미지(hero-title.png, 원본 804×224)로 맞춤.
+               모니터에서는 600px 폭(원본보다 작게 = 확대 없음)으로 보여 주고, 화면 낭독기용
+               텍스트는 alt·aria-label 로 남깁니다. 표시 높이 167px에 맞춰 위·아래 여백을 줄여
+               제목 아래 부제+BI 줄과 벽 높이(1298px)는 그대로입니다. -->
           <h1 class="d-title" id="dTitle" aria-label="어느 날, 공예가 내 삶으로 들어왔다">
-            <span>어느 날, 공예가</span><span>내 삶으로 들어왔다</span>
+            <img class="d-title-img" src="assets/logo/hero-title.png" alt="어느 날, 공예가 내 삶으로 들어왔다" width="804" height="224">
           </h1>
           <div class="d-subrow">
             <p class="d-subtitle" data-bind="subtitle">문화도시 안성 아카이빙 특별전</p>

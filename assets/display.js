@@ -64,7 +64,8 @@
   }
 
   var titleEl = $('dTitle');
-  if (titleEl && ex.titleLines && ex.titleLines.length) {
+  // 2026-12-30: 모니터 제목도 폰과 같은 제목 이미지(hero-title.png). 이미지가 있으면 글자로 다시 그리지 않습니다.
+  if (titleEl && !titleEl.querySelector('img') && ex.titleLines && ex.titleLines.length) {
     titleEl.textContent = '';
     ex.titleLines.forEach(function (line) { titleEl.appendChild(make('span', null, line)); });
     if (ex.title) titleEl.setAttribute('aria-label', ex.title);
