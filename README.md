@@ -208,10 +208,11 @@ supabase: {
 
 화면 회전 설정이 없는 스마트 TV(이노스 등 Android TV · TV 브라우저)는 늘 가로로만 출력됩니다. 그래서 TV를 **물리적으로 90° 세워** 쓸 때는 `display.html` 대신 이 주소를 여세요. (기존 `display.html` 세로 모니터 화면은 그대로 둡니다.)
 
-- 짧은 주소: **<https://is.gd/anseongtv2>** → `https://bluejin1967g-ux.github.io/Anseong-guestbook/display-rotated.html`
+- 짧은 주소(기본 `cw`): **<https://is.gd/anseongtv2>** → `https://bluejin1967g-ux.github.io/Anseong-guestbook/display-rotated.html`
+- 반대 방향(`ccw`) 짧은 주소: **<https://is.gd/anseongtv2b>** → `https://bluejin1967g-ux.github.io/Anseong-guestbook/display-rotated.html?rot=ccw` (is.gd는 뒤에 붙인 `?rot=`를 넘기지 않으므로 전용 주소를 따로 만들어 두었습니다.)
 - 내용·디자인은 `display.html`과 똑같고, 1080×1920 세로 화면을 가로 출력 위에서 **90° 돌려** TV 화면에 꼭 맞춥니다. (창 크기가 어떻든 `s = min(너비/1920, 높이/1080)`로 자동 맞춤, 남는 여백은 같은 보라색 `#241a55`)
 - **기본 `cw`** = 내용이 시계 방향으로 90° 누워 있음 → TV의 **오른쪽 가장자리가 위로** 가게 세우면(화면 앞에서 볼 때 반시계 방향으로 90° 돌려 세우면) 바르게 보입니다.
-- 반대로 TV의 **왼쪽 가장자리가 위로** 가게 세웠으면 **`R` 키 한 번**(또는 주소 끝에 `?rot=ccw`) → `ccw`. 다시 `R`을 누르면 `cw`로 돌아오고, 고른 방향은 주소에 남아 새로고침해도 유지됩니다.
+- 반대로 TV의 **왼쪽 가장자리가 위로** 가게 세웠으면 **`R` 키 한 번**(또는 `?rot=ccw`, 리모컨만 있으면 **<https://is.gd/anseongtv2b>** 로 열기) → `ccw`. 다시 `R`을 누르면 `cw`로 돌아오고, 고른 방향은 주소에 남아 새로고침해도 유지됩니다.
 - `Space`/화면 클릭 = 일시정지, `F` = 전체 화면, `R` = 회전 방향 — 화면을 눌러 포커스가 안쪽에 있어도 똑같이 동작합니다. 맨 아래 안내 문구에 `R 회전 방향 (cw)`이 표시됩니다.
 
 ---
@@ -298,7 +299,7 @@ supabase: {
 | 모니터에 `Firebase 권한 거부 (Realtime Database 규칙 게시 필요)` 또는 `401 Permission denied` | Firebase 콘솔 → Realtime Database → 규칙 탭에 §3-2 규칙을 붙여넣고 **게시**를 누릅니다. 게시 전에는 읽기·쓰기가 모두 거부됩니다. |
 | 카드가 안 흐르고 멈춰 있음 | 화면을 클릭했거나 `Space`가 눌린 상태입니다(일시정지 안내가 아래에 표시). 한 번 더 클릭하거나 `Space` |
 | 모니터 화면이 가운데 세로 띠로 작게 보임 | 가로 모니터에서 미리보기 중입니다. 세로 방향 모니터로 바꾸거나 `F` 전체화면을 쓰세요. 세로 비율 그대로 꽉 차게 보입니다. |
-| TV를 세워 놓았는데 글씨가 옆으로 누워 보임 | TV를 세운 방향이 페이지의 회전 방향과 반대입니다. `R` 키를 한 번 누르세요(리모컨으로는 주소 끝에 `?rot=ccw`를 붙여 열기). `display-rotated.html`은 `is.gd/anseongtv2`로 엽니다. |
+| TV를 세워 놓았는데 글씨가 옆으로 누워 보임 | TV를 세운 방향이 페이지의 회전 방향과 반대입니다. `R` 키를 한 번 누르거나, 리모컨으로는 **<https://is.gd/anseongtv2b>** 를 열세요(`?rot=ccw` 전용 짧은 주소). 기본은 **<https://is.gd/anseongtv2>** (`cw`). |
 | 흐르는 속도·최근 글 개수·새 글 강조 시간 바꾸기 | `config.js`의 `wall.scrollSpeedPxPerSec` (현재 84px/초), `wall.maxVisibleRecent`, `wall.newEntryHighlightMs` |
 | 글자 수·느낌·문구 규칙 바꾸기 | `config.js`의 `entry` (최대 글자 수, 닉네임 길이, 느낌 색, 금칙어) |
 | 관리자 PIN 바꾸기 | `config.js`의 `admin.pin` |
