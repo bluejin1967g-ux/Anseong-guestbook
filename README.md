@@ -94,7 +94,7 @@ py -m http.server 8080
 1. **GitHub Pages** — 이 폴더의 웹페이지를 무료 주소(`https://아이디.github.io/저장소이름/`)로 올립니다.
 2. **무료 실시간 DB** — Firebase Realtime Database(추천) 또는 Supabase를 연결합니다.
 
-> **배포 준비 완료 (2026-12-29)** — GitHub 공개 저장소 `bluejin1967g-ux/anseong-guestbook` (main)에 올리면 GitHub Pages 주소는 <https://bluejin1967g-ux.github.io/anseong-guestbook/> 가 됩니다.
+> **배포 완료 (2026-12-29)** — GitHub 공개 저장소 `bluejin1967g-ux/Anseong-guestbook` (main, GitHub Pages)에 올라가 있으며, 주소는 <https://bluejin1967g-ux.github.io/Anseong-guestbook/> 입니다. 저장소 이름의 `A`가 대문자이므로 Pages 주소도 대소문자를 구분합니다(소문자 `anseong-guestbook` 주소는 404).
 > 지금은 `local` 모드(같은 브라우저 탭끼리만 동기화)라서, 관람객 휴대폰 → 모니터 실시간 운영에는 아래 **3-2 Firebase** 연결만 남아 있습니다.
 
 ### 3-1. GitHub Pages에 올리기
@@ -102,13 +102,13 @@ py -m http.server 8080
 1. GitHub에 새 저장소(Public)를 만듭니다. 예: `anseong-guestbook`
 2. 이 폴더의 파일 전체를 저장소 최상위에 업로드합니다. (`index.html`이 바로 루트에 오도록)
 3. 저장소 **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**
-4. 1~2분 뒤 주소가 생깁니다: `https://<아이디>.github.io/anseong-guestbook/`
+4. 1~2분 뒤 주소가 생깁니다: `https://<아이디>.github.io/<저장소이름>/` (저장소 이름의 대소문자를 그대로 씁니다)
 
-이 주소에서 세 화면이 아래처럼 열립니다.
+현재 배포된 주소에서 세 화면이 아래처럼 열립니다.
 
-- 방문자: `https://아이디.github.io/anseong-guestbook/index.html`
-- 모니터: `https://아이디.github.io/anseong-guestbook/display.html`
-- 관리자: `https://아이디.github.io/anseong-guestbook/admin.html`
+- 방문자: `https://bluejin1967g-ux.github.io/Anseong-guestbook/index.html`
+- 모니터: `https://bluejin1967g-ux.github.io/Anseong-guestbook/display.html`
+- 관리자: `https://bluejin1967g-ux.github.io/Anseong-guestbook/admin.html`
 
 ### 3-2. Firebase Realtime Database 연결 (추천 · 약 5분)
 
@@ -312,4 +312,4 @@ supabase: {
 
 ---
 
-*제작: 2026-12-29 · KBL 점프체 적용 · GitHub Pages 배포용 (`bluejin1967g-ux/anseong-guestbook` → <https://bluejin1967g-ux.github.io/anseong-guestbook/>)*
+*제작: 2026-12-29 · KBL 점프체 적용 · GitHub Pages 배포 (`bluejin1967g-ux/Anseong-guestbook` → <https://bluejin1967g-ux.github.io/Anseong-guestbook/>)*
