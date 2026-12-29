@@ -402,9 +402,17 @@
     return list.map(function (e) { return e.id + ':' + e.text + ':' + e.mood + ':' + e.nickname; }).join('|');
   }
 
+  // 이중 안전망(2026-12-30) — store.list가 이미 id가 '__'로 시작하는 예약 키(__settings 등)를
+  // 걸러 내지만, 모니터 스크립트가 오래 캐시된 store.js와 섞여 실행되는 경우에도
+  // 예약 키가 감상일기 카드로 보이지 않도록 여기서도 한 번 더 거릅니다.
+  function isReservedId(id) {
+    return String(id == null ? '' : id).indexOf('__') === 0;
+  }
+
   function refresh() {
     if (!store) return Promise.resolve();
     return store.list({ includeHidden: false }).then(function (list) {
+      list = (list || []).filter(function (e) { return e && !isReservedId(e.id); });
       totalCountEl.textContent = String(list.length);
       showOnline();
 
