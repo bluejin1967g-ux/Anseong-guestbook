@@ -143,14 +143,13 @@
     return 'rgba(188, 165, 255, ' + alpha + ')';
   }
 
-  /* ── 1·2등 마음 왕관과 하단 리더 문구 ──────────────────────────────
+  /* ── 1등 마음 금관과 하단 리더 문구 ──────────────────────────────
      보이는(숨김 아닌) 감상일기만 셉니다. 글이 0개면 왕관·문구 모두 숨김.
      1등 = 가장 많은 마음(동률이면 동률 마음 모두 금관).
-     2등 = 그다음으로 많은 마음(동률이면 동률 마음 모두 은관, 2등 집계가 0이면 은관 없음).
+     2등 이하는 어떤 관도 달지 않습니다(2026-12-30 은관은 대표님 지시로 뺐음).
      하단 문구는 1등만 적습니다: '지금 가장 많은 마음 · 감동'(동률이면 ' · 설렘'처럼 이어 씀). */
 
   var goldMoods = [];
-  var silverMoods = [];
   var lastLeadKey = '';
   var crownSeq = 0;
 
@@ -170,41 +169,30 @@
       if (!counts.hasOwnProperty(key)) { order.push(key); counts[key] = 0; }
       counts[key] += 1;
     }
-    var top = 0, second = 0;
+    var top = 0;
     for (i = 0; i < order.length; i++) {
       if (counts[order[i]] > top) top = counts[order[i]];
     }
-    for (i = 0; i < order.length; i++) {
-      var c = counts[order[i]];
-      if (c < top && c > second) second = c;
-    }
     goldMoods = [];
-    silverMoods = [];
     if (top > 0) {
       for (i = 0; i < order.length; i++) if (counts[order[i]] === top) goldMoods.push(order[i]);
     }
-    if (second > 0) {
-      for (i = 0; i < order.length; i++) if (counts[order[i]] === second) silverMoods.push(order[i]);
-    }
   }
 
-  function moodRank(mood) {
-    if (goldMoods.indexOf(mood) >= 0) return 1;
-    if (silverMoods.indexOf(mood) >= 0) return 2;
-    return 0;
+  function isGoldLeader(mood) {
+    return goldMoods.indexOf(mood) >= 0;
   }
 
-  // 인라인 SVG 왕관 — 이모지 폰트에 기대지 않고 구형 TV Chromium에서도 똑같이 그려집니다.
-  // rank 1 = 금관(#ffd24a 계열), rank 2 = 은관(#dfe4ee·#c3ccda 계열). 같은 모양, 다른 색·크기.
-  function crownMarkup(rank, gid) {
-    var gold = rank === 1;
-    var hi = gold ? '#fff3b0' : '#ffffff';
-    var mid = gold ? '#ffd24a' : '#dfe4ee';
-    var lo = gold ? '#f2a51f' : '#aeb8c9';
-    var band = gold ? '#ffb92e' : '#c3ccda';
-    var dark = gold ? '#7a4a00' : '#4a5265';
-    var pearl = gold ? '#fff6c9' : '#f5f8fd';
-    var gem = gold ? '#ff6f91' : '#7f9bd8';
+  // 인라인 SVG 금관 — 이모지 폰트에 기대지 않고 구형 TV Chromium에서도 똑같이 그려집니다.
+  // 금빛 계열(#fff3b0 → #ffd24a → #f2a51f), 진한 갈색 테두리(#7a4a00)로 밝은 카드 위에서도 또렷합니다.
+  function crownMarkup(gid) {
+    var hi = '#fff3b0';
+    var mid = '#ffd24a';
+    var lo = '#f2a51f';
+    var band = '#ffb92e';
+    var dark = '#7a4a00';
+    var pearl = '#fff6c9';
+    var gem = '#ff6f91';
     return '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false">' +
       '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="' + hi + '"/><stop offset=".55" stop-color="' + mid + '"/><stop offset="1" stop-color="' + lo + '"/>' +
@@ -220,14 +208,13 @@
       '</svg>';
   }
 
-  function buildCrown(rank) {
-    var gold = rank === 1;
-    var crown = make('span', 'mood-crown ' + (gold ? 'is-gold' : 'is-silver'));
-    crown.setAttribute('data-rank', String(rank));
+  function buildCrown() {
+    var crown = make('span', 'mood-crown is-gold');
+    crown.setAttribute('data-rank', '1');
     crown.setAttribute('role', 'img');
-    crown.setAttribute('aria-label', gold ? '지금 가장 많은 마음 왕관 (1위)' : '두 번째로 많은 마음 왕관 (2위)');
+    crown.setAttribute('aria-label', '지금 가장 많은 마음 왕관 (1위)');
     crownSeq += 1;
-    crown.innerHTML = crownMarkup(rank, 'mood-crown-grad-' + crownSeq);
+    crown.innerHTML = crownMarkup('mood-crown-grad-' + crownSeq);
     return crown;
   }
 
@@ -257,10 +244,9 @@
     card.setAttribute('data-id', entry.id);
     // 왼쪽: 마음 배지(원). 오른쪽 한 열: 닉네임 위, 감상 글 아래.
     // 카드 높이는 내용(배지 96px / 오른쪽 글줄)만큼만 자동으로 늘고 줄어든다.
-    // 1·2등 마음 카드에는 배지 꼭대기 위에 작은 왕관(금·은)을 얹는다.
+    // 1등 마음 카드에는 배지 꼭대기 위에 작은 금관을 얹는다(2등 이하는 관 없음).
     var pill = make('span', 'mood-pill', entry.mood);
-    var rank = moodRank(entry.mood);
-    if (rank) pill.appendChild(buildCrown(rank));
+    if (isGoldLeader(entry.mood)) pill.appendChild(buildCrown());
     card.appendChild(pill);
     var main = make('div', 'd-card-main');
     main.appendChild(make('span', 'note-nick', '— ' + entry.nickname));
@@ -424,7 +410,7 @@
 
       computeLeaders(list);
       renderLeader();
-      var leadKey = goldMoods.join(',') + '|' + silverMoods.join(',');
+      var leadKey = goldMoods.join(',');
       var leadChanged = leadKey !== lastLeadKey;
       lastLeadKey = leadKey;
 
