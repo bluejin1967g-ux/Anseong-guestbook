@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#453887">
+  <meta name="robots" content="noindex, nofollow">
+  <title>감상일기 관리 · 작은미술관</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/admin.css">
+</head>
+<body class="bg-purple grain page-admin">
+  <main class="admin">
+
+    <!-- ── PIN 잠금 화면 ─────────────────────────────────────────── -->
+    <section class="gate" id="gate" aria-labelledby="gateTitle">
+      <span class="tape gate-tape">관리자</span>
+      <h1 class="gate-title" id="gateTitle">감상일기 관리</h1>
+      <p class="gate-sub">어느 날, 공예가 내 삶으로 들어왔다</p>
+
+      <form id="gateForm" novalidate>
+        <label class="gate-label" for="pinInput">관리자 PIN</label>
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN 입력">
+        <p class="gate-error" id="gateError" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary gate-btn">들어가기</button>
+      </form>
+
+      <p class="gate-hint">
+        PIN은 <code>config.js</code>의 <code>admin.pin</code>에서 바꿀 수 있어요.<br>
+        이 잠금은 화면을 가리는 용도예요. 실제 보안은 README의 ‘보안 주의’를 확인해 주세요.
+      </p>
+    </section>
+
+    <!-- ── 관리 화면 ─────────────────────────────────────────────── -->
+    <section class="app" id="app" hidden>
+      <header class="a-head">
+        <div class="a-head-left">
+          <div class="a-topline">
+            <span class="tape a-label">관리자</span>
+            <span class="a-mode" id="modeText"></span>
+          </div>
+          <h1 class="a-title">감상일기 관리</h1>
+          <p class="a-sub" id="aSub">어느 날, 공예가 내 삶으로 들어왔다 · 2027. 1. 9.(토) – 3. 28.(일)</p>
+        </div>
+        <nav class="a-links" aria-label="화면 이동">
+          <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">방문자 화면</a>
+          <a class="btn btn-ghost btn-sm" href="display.html" target="_blank" rel="noopener">모니터 화면</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="lockBtn">잠금</button>
+        </nav>
+      </header>
+
+      <div class="a-stats">
+        <div class="stat"><span class="stat-label">전체 감상일기</span><strong id="statTotal">0</strong></div>
+        <div class="stat"><span class="stat-label">모니터에 보이는 글</span><strong id="statPublic">0</strong></div>
+        <div class="stat"><span class="stat-label">숨긴 글</span><strong id="statHidden">0</strong></div>
+        <div class="stat"><span class="stat-label">오늘 남긴 글</span><strong id="statToday">0</strong></div>
+      </div>
+
+      <div class="a-toolbar">
+        <div class="a-search">
+          <label class="visually-hidden" for="searchInput">내용이나 닉네임 검색</label>
+          <input id="searchInput" type="search" placeholder="내용·닉네임 검색" autocomplete="off">
+        </div>
+        <div class="a-filter">
+          <label class="visually-hidden" for="filterSelect">공개 상태</label>
+          <select id="filterSelect">
+            <option value="all">전체 보기</option>
+            <option value="public">공개만</option>
+            <option value="hidden">숨김만</option>
+          </select>
+        </div>
+        <div class="a-buttons">
+          <button type="button" class="btn btn-primary btn-sm" id="csvBtn">CSV 내려받기</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="seedBtn">샘플 데이터 넣기</button>
+          <button type="button" class="btn btn-danger btn-sm" id="clearBtn">전체 삭제</button>
+        </div>
+      </div>
+
+      <p class="a-note">
+        새 감상일기는 자동으로 이 목록에 나타납니다. 숨긴 글은 모니터와 방문자 화면에는 보이지 않지만, 보관 목록과 CSV에는 남습니다.
+      </p>
+
+      <div class="a-list" id="list"></div>
+      <p class="a-empty" id="listEmpty" hidden>조건에 맞는 감상일기가 없어요.</p>
+
+      <footer class="a-foot">
+        CSV는 UTF-8(BOM) 형식이라 Windows 엑셀에서도 한글이 깨지지 않아요. 전시가 끝나면 전체 글을 내려받아 보관하세요.
+      </footer>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js" defer></script>
+  <script src="store.js" defer></script>
+  <script src="assets/brand.js" defer></script>
+  <script src="assets/admin.js" defer></script>
+</body>
+</html>

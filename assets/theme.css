@@ -1,0 +1,272 @@
+/* ==========================================================================
+   작은미술관 감상일기 — 공통 테마 (assets/theme.css)
+   포스터(키비주얼)에서 뽑은 색·질감·메모지·마스킹테이프 스타일을 모든 화면이 함께 씁니다.
+   ========================================================================== */
+
+:root {
+  /* 포스터 색 */
+  --purple: #453887;
+  --purple-dark: #352975;
+  --purple-deeper: #2a1f60;
+  --purple-accent: #584aa8;
+  --sky: #7dccf5;
+  --sky-hover: #8acafa;
+  --sky-soft: #b9e6ff;
+  --white: #ffffff;
+  --lavender: #d6cdf5;
+  --lavender-dim: #b9aee6;
+
+  /* 메모지 위 글자색 */
+  --ink: #2a2157;
+  --ink-soft: #6c60a6;
+
+  /* 느낌(무드) 색 */
+  --mood-excite: #ffaacd;
+  --mood-moved: #ffd082;
+  --mood-linger: #bca5ff;
+  --mood-calm: #8cd6ff;
+  --mood-comfort: #a7e0be;
+
+  /* 폰트 ─────────────────────────────────────────────────────────────
+     KBL 점프체 (한국농구연맹 공식 서체 · 무료 배포, 상업적 이용·웹 임베딩 허용)
+     출처 https://www.kbl.or.kr/intro/font
+     assets/fonts/ 안에 네 가지 굵기를 로컬 파일(woff2)로 직접 넣어 두었습니다.
+       400 R            → KBLJump-Regular.woff2
+       700 B            → KBLJump-Bold.woff2
+       800 EB Condensed → KBLJump-EB-Condensed.woff2
+       900 EB Extended  → KBLJump-EB-Extended.woff2  (제목·테이프 = --font-display)
+     폰트가 없으면 아래 시스템 폰트로 자연스럽게 대체됩니다.
+  */
+  --font-display: "KBL Jump", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "NanumGothic", sans-serif;
+  --font-body: "KBL Jump", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "NanumGothic", sans-serif;
+
+  --radius-lg: 34px;
+  --radius-md: 24px;
+}
+
+/* ── KBL 점프체 @font-face (로컬 파일 · 외부 CDN 없음) ─────────────────────
+   원본은 KBL 공식 사이트 배포본(TTF)을 woff2로 변환한 것이며,
+   굵기 이름(R/B/EB Condensed/EB Extended)을 CSS font-weight 값에 맞춰 둡니다. */
+@font-face {
+  font-family: "KBL Jump";
+  src: url("fonts/KBLJump-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "KBL Jump";
+  src: url("fonts/KBLJump-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "KBL Jump";
+  src: url("fonts/KBLJump-EB-Condensed.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "KBL Jump";
+  src: url("fonts/KBLJump-EB-Extended.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--white);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  word-break: keep-all;
+}
+
+h1, h2, h3, p, figure, fieldset, legend { margin: 0; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+a { color: inherit; }
+img, svg { max-width: 100%; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 999;
+  background: var(--sky); color: #261e50; font-weight: 800;
+  padding: 10px 16px; border-radius: 12px; text-decoration: none;
+  transition: top .15s ease;
+}
+.skip-link:focus { top: 12px; }
+
+/* ── 포스터 배경: 깊은 보라 + 은은한 빛 번짐 + 천 결 ────────────────────── */
+
+.bg-purple {
+  background-color: var(--purple);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .035) 0 1px, transparent 1px 4px),
+    radial-gradient(1050px 860px at 8% 2%, rgba(130, 110, 228, .58) 0%, rgba(130, 110, 228, 0) 62%),
+    radial-gradient(920px 920px at 98% 54%, rgba(30, 22, 86, .74) 0%, rgba(30, 22, 86, 0) 65%),
+    radial-gradient(1050px 940px at 42% 104%, rgba(104, 86, 200, .52) 0%, rgba(104, 86, 200, 0) 62%),
+    linear-gradient(158deg, #4b3e91 0%, #453887 46%, #3c307c 100%);
+  background-attachment: fixed;
+}
+
+/* 종이·천 노이즈 (아주 옅게) */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  opacity: .16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ── 하늘색 마스킹테이프 라벨 ─────────────────────────────────────────── */
+
+.tape {
+  display: inline-block;
+  background: linear-gradient(180deg, #96d8f9 0%, var(--sky) 55%, #6fc0ee 100%);
+  color: #261e50;
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: .02em;
+  line-height: 1.1;
+  border-radius: 6px;
+  clip-path: polygon(0 8%, 2.5% 0, 97.5% 3%, 100% 14%, 99% 91%, 96.5% 100%, 2.5% 96%, 0 86%);
+  box-shadow: 0 3px 0 rgba(20, 12, 60, .22), 0 8px 18px rgba(15, 8, 50, .28);
+  white-space: nowrap;
+}
+
+/* ── 감상일기 메모지 카드 (모니터 / 완료 화면 공용) ────────────────────── */
+
+.note-card {
+  --mood: var(--mood-linger);
+  position: relative;
+  background: linear-gradient(180deg, #fdfcff 0%, #f5f0ff 100%);
+  border: 5px solid var(--mood);
+  border-radius: var(--radius-lg);
+  padding: 50px 46px 30px;
+  color: var(--ink);
+  box-shadow: 0 16px 36px rgba(14, 8, 48, .38), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+/* 카드 위쪽 가운데에 붙인 하늘색 테이프 조각 */
+.note-card::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 176px;
+  height: 42px;
+  transform: translateX(-50%) rotate(-1.6deg);
+  background: linear-gradient(180deg, #a8e0fb 0%, var(--sky) 55%, #6fc0ee 100%);
+  clip-path: polygon(0 12%, 3% 0, 97% 4%, 100% 16%, 99% 88%, 96% 100%, 3% 95%, 0 86%);
+  border-radius: 4px;
+  box-shadow: 0 5px 10px rgba(10, 6, 40, .26);
+  pointer-events: none;
+}
+
+.note-card .note-text {
+  margin: 0 0 24px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.note-card .note-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+}
+
+.note-card .mood-pill {
+  display: inline-block;
+  padding: 7px 24px 8px;
+  border-radius: 999px;
+  background: var(--mood);
+  color: #261e50;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  line-height: 1.2;
+}
+
+.note-card .note-nick {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* ── 버튼 ────────────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: .01em;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, background-color .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.btn:active { transform: translateY(2px) scale(.99); }
+.btn[disabled], .btn.is-busy { opacity: .55; cursor: not-allowed; transform: none; }
+
+.btn-primary {
+  background: var(--sky);
+  color: #261e50;
+  box-shadow: 0 8px 20px rgba(10, 6, 40, .34), inset 0 -3px 0 rgba(40, 110, 160, .25);
+}
+.btn-primary:hover { background: var(--sky-hover); }
+
+.btn-ghost {
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, .34);
+}
+.btn-ghost:hover { background: rgba(255, 255, 255, .17); }
+
+.btn-danger {
+  background: rgba(255, 100, 130, .16);
+  color: #ffd6e0;
+  border: 2px solid rgba(255, 130, 155, .55);
+}
+.btn-danger:hover { background: rgba(255, 100, 130, .26); }
+
+/* 브랜드 로고가 들어오면 글자 대신 표시됨 */
+.brand-logo { display: inline-block; height: 1.35em; width: auto; vertical-align: middle; }
+
+/* 작은 도움말 글자 */
+.dim { color: var(--lavender-dim); }

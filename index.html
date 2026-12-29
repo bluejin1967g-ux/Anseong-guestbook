@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#453887">
+  <meta name="description" content="어느 날, 공예가 내 삶으로 들어왔다 — 오늘 마주한 안성의 공예를 한 줄로 남겨 주세요. 전시장 화면에 실시간으로 전시됩니다.">
+  <title>감상일기 · 어느 날, 공예가 내 삶으로 들어왔다</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/index.css">
+</head>
+<body class="bg-purple grain page-guestbook">
+  <a class="skip-link" href="#entryForm">감상일기 쓰기로 건너뛰기</a>
+  <div class="ribbon" aria-hidden="true"></div>
+
+  <main class="guestbook">
+    <header class="gb-head">
+      <div class="gb-head-top">
+        <span class="tape gb-label" data-bind="label">감상일기</span>
+        <span class="gb-museum" data-brand-mark="light" data-bind="museum">작은미술관</span>
+      </div>
+
+      <h1 class="gb-title" id="gbTitle" aria-label="어느 날, 공예가 내 삶으로 들어왔다">
+        <img class="gb-title-img" src="assets/logo/hero-title.png" alt="어느 날, 공예가 내 삶으로 들어왔다" width="804" height="224">
+      </h1>
+
+      <p class="gb-subtitle" data-bind="subtitle">문화도시 안성 아카이빙 특별전</p>
+      <p class="gb-period" data-bind="period">2027. 1. 9.(토) – 3. 28.(일)</p>
+      <p class="gb-venues" data-bind="venues">결갤러리 · 시옷갤러리</p>
+
+      <p class="gb-intro">
+        사진 속 장인과 시민의 하루에 당신의 오늘을 덧붙여 주세요.<br>
+        짧은 문장 하나, 가벼운 단어 하나면 충분합니다.
+      </p>
+    </header>
+
+    <p class="gb-connect-error" id="connectError" role="alert" hidden></p>
+
+    <form id="entryForm" class="gb-form" novalidate>
+      <fieldset class="mood-field">
+        <legend class="field-label">오늘 마주한 안성의 공예, 어떤 마음으로 남았나요?</legend>
+        <div class="mood-grid" id="moodGrid" role="radiogroup" aria-label="느낌 선택"></div>
+      </fieldset>
+
+      <div class="field">
+        <label class="field-label" for="entryText">한 줄 감상 <span>최대 120자</span></label>
+        <div class="text-box">
+          <textarea id="entryText" name="text" rows="3" maxlength="120"
+            placeholder="예) 마지막 작품 앞에서 한참 서 있었어요. 흙냄새가 아직도 남아 있어요."
+            enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <div class="text-meta">
+            <span class="text-hint">한 줄로 적어 주세요</span>
+            <span class="char-count" id="charCount" aria-live="polite">0 / 120</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="nickname">닉네임 <span>안 써도 돼요 · 비우면 ‘익명’</span></label>
+        <input id="nickname" name="nickname" type="text" maxlength="12"
+          placeholder="예) 말린 은행잎" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <p class="form-error" id="formError" role="alert" hidden></p>
+
+      <div class="submit-wrap">
+        <button type="submit" id="submitBtn" class="btn btn-primary gb-submit">오늘의 감상일기 쓰기</button>
+        <p class="submit-note">작성하신 일기는 전시장 화면에 실시간으로 전시됩니다.</p>
+      </div>
+    </form>
+
+    <section class="done" id="doneView" aria-live="polite" hidden>
+      <div class="done-badge" aria-hidden="true">✓</div>
+      <h2 class="done-title">오늘의 ‘감상일기’가 기록되었습니다.</h2>
+      <p class="done-sub">남겨주신 이야기는 앞으로 기획될 사업들에 따뜻한 영감으로 이어집니다.</p>
+
+      <div class="done-card" id="doneCard"></div>
+
+      <div class="done-actions">
+        <a class="btn btn-primary done-insta" id="instaBtn" href="https://www.instagram.com/asculturecity__official/" target="_blank" rel="noopener noreferrer">
+          <svg class="done-insta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <span>문화도시 인스타그램</span>
+        </a>
+        <button type="button" id="againBtn" class="done-again">한 줄 더 남기기</button>
+      </div>
+      <p class="done-auto" id="doneAuto">잠시 후 처음 화면으로 돌아갑니다</p>
+    </section>
+
+    <footer class="gb-foot">
+      <p class="gb-foot-venues" data-bind="venueAddresses">결갤러리 경기 안성시 강변로 88 · 시옷갤러리 안성 공도읍 공도3로 9-4</p>
+      <p class="gb-foot-copy">어느 날, 공예가 내 삶으로 들어왔다</p>
+    </footer>
+  </main>
+
+  <noscript>
+    <p style="padding:24px;text-align:center;color:#fff;background:#352975;">감상일기를 남기려면 브라우저의 자바스크립트를 켜 주세요.</p>
+  </noscript>
+
+  <script src="config.js" defer></script>
+  <script src="store.js" defer></script>
+  <script src="assets/brand.js" defer></script>
+  <script src="assets/index.js" defer></script>
+</body>
+</html>

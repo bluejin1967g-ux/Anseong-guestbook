@@ -1,0 +1,635 @@
+/*!
+ * 작은미술관 감상일기 — 저장소 추상화 (store.js)
+ *
+ * 같은 API로 세 가지 저장소를 씁니다. (config.js의 mode 로 선택)
+ *   local    : localStorage + BroadcastChannel — 서버 없이 같은 브라우저 탭끼리 실시간 동기화
+ *   firebase : Firebase Realtime Database (REST + EventSource 실시간 스트림, SDK 불필요)
+ *   supabase : Supabase REST (3초 폴링 + 가능하면 supabase-js 실시간 구독)
+ *
+ * 데이터 모양(Entry)
+ *   { id, text, mood, nickname, hidden, createdAt(ISO) }
+ */
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'anseong-guestbook:v1:entries';
+  var CHANNEL_NAME = 'anseong-guestbook:v1';
+  var TAB_ID = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+
+  var listeners = [];
+  var adapter = null;
+  var currentMode = 'local';
+  var watchStarted = false;
+  var initPromise = null;
+
+  var store = {};
+
+  /* ───────────────────────── 공용 도우미 ───────────────────────── */
+
+  function getConfig() {
+    return global.GUESTBOOK_CONFIG || {};
+  }
+
+  function entryConfig() {
+    var c = getConfig().entry || {};
+    return {
+      maxLength: c.maxLength || 120,
+      nicknameMaxLength: c.nicknameMaxLength || 12,
+      defaultNickname: c.defaultNickname || '익명',
+      moods: c.moods && c.moods.length ? c.moods : [
+        { key: '설렘', color: '#ffaacd' }, { key: '감동', color: '#ffd082' },
+        { key: '여운', color: '#bca5ff' }, { key: '평온', color: '#8cd6ff' },
+        { key: '위로', color: '#a7e0be' }
+      ],
+      bannedWords: c.bannedWords || [],
+      blockLinks: c.blockLinks !== false
+    };
+  }
+
+  function makeId() {
+    return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function normalizeText(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  }
+
+  function normalizeEntry(raw) {
+    raw = raw || {};
+    var ec = entryConfig();
+    var moods = ec.moods.map(function (m) { return m.key; });
+    var text = normalizeText(raw.text);
+    var mood = moods.indexOf(raw.mood) >= 0 ? raw.mood : moods[0];
+    var nickname = normalizeText(raw.nickname) || ec.defaultNickname;
+    if (nickname.length > ec.nicknameMaxLength) nickname = nickname.slice(0, ec.nicknameMaxLength);
+    var created = raw.createdAt || raw.created_at || new Date().toISOString();
+    var d = new Date(created);
+    if (isNaN(d.getTime())) d = new Date();
+    return {
+      id: raw.id != null && raw.id !== '' ? String(raw.id) : makeId(),
+      text: text,
+      mood: mood,
+      nickname: nickname,
+      hidden: raw.hidden === true || raw.hidden === 'true',
+      createdAt: d.toISOString()
+    };
+  }
+
+  function sortEntries(list) {
+    return list.sort(function (a, b) {
+      if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+      return a.id < b.id ? 1 : (a.id > b.id ? -1 : 0);
+    });
+  }
+
+  function notify() {
+    listeners.slice().forEach(function (cb) {
+      try { cb(); } catch (e) { if (global.console) console.error(e); }
+    });
+  }
+
+  function ensureWatching() {
+    if (watchStarted) return;
+    watchStarted = true;
+    if (adapter && typeof adapter.startWatching === 'function') adapter.startWatching();
+  }
+
+  /* ───────────────────────── 입력 검사 ───────────────────────── */
+
+  var LINK_RE = /https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|org|kr|co|io|me|ly|gl|gg|app|dev|link|shop|store)\b|t\.me|bit\.ly|@[a-z0-9_.]{2,}/i;
+
+  function findBanned(text) {
+    var words = entryConfig().bannedWords;
+    // '시발점', '시발역' 같은 정상 단어는 통과시킨다.
+    var compact = String(text).toLowerCase().replace(/\s+/g, '').replace(/시발점|시발역|시발지|시발부/g, '');
+    for (var i = 0; i < words.length; i++) {
+      var w = String(words[i]).toLowerCase().replace(/\s+/g, '');
+      if (w && compact.indexOf(w) >= 0) return words[i];
+    }
+    return null;
+  }
+
+  function validateEntry(input) {
+    input = input || {};
+    var ec = entryConfig();
+    var text = normalizeText(input.text);
+    if (!text) return { ok: false, field: 'text', message: '한 줄 감상을 적어 주세요.' };
+    if (text.length > ec.maxLength) {
+      return { ok: false, field: 'text', message: '감상일기는 ' + ec.maxLength + '자까지 남길 수 있어요.' };
+    }
+    if (ec.blockLinks && LINK_RE.test(text)) {
+      return { ok: false, field: 'text', message: '링크(인터넷 주소)나 아이디는 남길 수 없어요.' };
+    }
+    if (findBanned(text)) {
+      return { ok: false, field: 'text', message: '조금 더 순한 표현으로 다시 적어 주세요.' };
+    }
+    var nickname = normalizeText(input.nickname) || ec.defaultNickname;
+    if (nickname.length > ec.nicknameMaxLength) {
+      return { ok: false, field: 'nickname', message: '닉네임은 ' + ec.nicknameMaxLength + '자까지 쓸 수 있어요.' };
+    }
+    if (ec.blockLinks && LINK_RE.test(nickname)) {
+      return { ok: false, field: 'nickname', message: '닉네임에는 링크나 아이디를 넣을 수 없어요.' };
+    }
+    if (findBanned(nickname)) {
+      return { ok: false, field: 'nickname', message: '닉네임에 쓸 수 없는 표현이 있어요.' };
+    }
+    var moodKeys = ec.moods.map(function (m) { return m.key; });
+    if (!input.mood || moodKeys.indexOf(input.mood) < 0) {
+      return { ok: false, field: 'mood', message: '마음에 남은 느낌을 하나 골라 주세요.' };
+    }
+    return { ok: true, value: { text: text, nickname: nickname, mood: input.mood } };
+  }
+
+  /* ───────────────────────── 샘플 데이터 ───────────────────────── */
+
+  var SAMPLES = [
+    ['마지막 작품 앞에서 한참 서 있었어요. 흙냄새가 아직도 남아 있어요.', '지나가는 사람', '여운'],
+    ['아이와 함께 왔는데, 아이가 더 오래 봤어요.', '꽃다발', '감동'],
+    ['흙의 냄새가 이렇게 좋은 줄 몰랐어요.', '말린 은행잎', '설렘'],
+    ['지친 하루를 잠시 내려놓고 왔는데, 마음이 한결 따뜻해졌어요.', '작은 위로', '위로'],
+    ['조용히 앉아 한참 있었어요. 마음이 차분해졌어요.', '익명', '평온'],
+    ['올해 마지막 전시가 이거라서 다행이에요.', '하루', '설렘'],
+    ['손때 묻은 그릇에서 오래된 시간이 느껴졌어요.', '그림 보는 사람', '여운'],
+    ['공예가의 삶이 고스란히 담긴 작품들이 따뜻하게 느껴졌어요.', '공방 친구', '감동'],
+    ['물레 위에서 도는 흙을 보니 시간이 멈춘 것 같았어요.', '느린 오후', '평온'],
+    ['실 한 올 한 올에 마음이 차분히 놓여요.', '실타래', '여운'],
+    ['우리 엄마가 아끼던 놋그릇이 생각났어요.', '딸', '감동'],
+    ['손끝에서 전해지는 온기가 마음까지 데워 주네요.', '겨울 손난로', '위로'],
+    ['나도 뭔가 만들고 싶어졌어요. 내일 당장 공방을 찾을 거예요!', '새벽', '설렘'],
+    ['작은 전시인데 마음은 꽤 오래 머물다 갑니다.', '모퉁이', '여운'],
+    ['빛이 드는 창가에 놓인 그릇들이 참 고왔어요.', '빛', '설렘'],
+    ['천천히 걷는 마음으로 봤어요. 좋은 저녁이었습니다.', '익명', '평온'],
+    ['손끝이 닿은 자리마다 이야기가 있네요.', '손', '감동'],
+    ['다음에는 엄마랑 꼭 같이 오고 싶어요.', '작은 손', '설렘'],
+    ['두 번째 오는데도 또 새롭게 보이는 작품이 있어요.', '단골', '설렘'],
+    ['오늘 하루가 힘들었는데, 이 그릇 하나로 괜찮아졌어요.', '괜찮아', '위로'],
+    ['머리로 그린 그림이 아니라 손으로 만져 낸 시간이라 더 좋았어요.', '시간', '평온']
+  ];
+  var SAMPLE_MINUTES_AGO = [3, 17, 36, 46, 58, 83, 115, 152, 198, 247, 305, 338, 372, 448, 530, 625, 735, 860, 1010, 1090, 1180];
+
+  function buildSampleEntries() {
+    var now = Date.now();
+    return SAMPLES.map(function (s, i) {
+      var mins = SAMPLE_MINUTES_AGO[i % SAMPLE_MINUTES_AGO.length];
+      var when = new Date(now - mins * 60000 - i * 1000);
+      return normalizeEntry({
+        id: makeId() + '-' + i.toString(36),
+        text: s[0], nickname: s[1], mood: s[2],
+        hidden: false, createdAt: when.toISOString()
+      });
+    });
+  }
+
+  /* ───────────────────────── 로컬 어댑터 ───────────────────────── */
+
+  function createLocalAdapter() {
+    var channel = null;
+    try {
+      if (typeof global.BroadcastChannel !== 'undefined') channel = new global.BroadcastChannel(CHANNEL_NAME);
+    } catch (e) { channel = null; }
+
+    var cache = null;
+    var lastRaw = null;
+    var pollTimer = null;
+    var storageHandler = null;
+
+    function readRaw() {
+      try { return global.localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+    }
+
+    function parseRaw(raw) {
+      if (raw == null) return [];
+      try {
+        var arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr.map(normalizeEntry) : [];
+      } catch (e) { return []; }
+    }
+
+    function readCache() {
+      var raw = readRaw();
+      if (raw !== null && raw !== lastRaw) {
+        lastRaw = raw;
+        cache = parseRaw(raw);
+      }
+      if (cache === null) cache = [];
+      return cache.slice();
+    }
+
+    function persist(entries, reason) {
+      var norm = sortEntries(entries.map(normalizeEntry));
+      cache = norm;
+      var raw = JSON.stringify(norm);
+      try {
+        global.localStorage.setItem(STORAGE_KEY, raw);
+        lastRaw = raw;
+      } catch (e) { /* 저장 공간을 못 쓰면 탭끼리 채널 전송으로만 동기화 */ }
+      if (channel) {
+        try {
+          channel.postMessage({ type: 'entries-changed', reason: reason || 'write', source: TAB_ID, entries: norm });
+        } catch (e) { /* ignore */ }
+      }
+      notify();
+    }
+
+    function boot() {
+      var raw = readRaw();
+      if (raw === null) {
+        if (getConfig().seedSampleInLocalMode !== false) {
+          var samples = buildSampleEntries();
+          cache = samples;
+          try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(samples)); lastRaw = JSON.stringify(samples); } catch (e) { lastRaw = null; }
+        } else {
+          cache = [];
+          try { global.localStorage.setItem(STORAGE_KEY, '[]'); lastRaw = '[]'; } catch (e) { lastRaw = null; }
+        }
+      } else {
+        lastRaw = raw;
+        cache = parseRaw(raw);
+      }
+
+      if (channel && typeof channel.addEventListener === 'function') {
+        channel.addEventListener('message', function (ev) {
+          var d = ev && ev.data;
+          if (!d || d.type !== 'entries-changed' || d.source === TAB_ID) return;
+          if (Array.isArray(d.entries)) cache = d.entries.map(normalizeEntry);
+          var r = readRaw();
+          if (r !== null) {
+            if (r !== lastRaw) cache = parseRaw(r);
+            lastRaw = r;
+          }
+          notify();
+        });
+      }
+
+      storageHandler = function (ev) {
+        if (ev && ev.key !== null && ev.key !== STORAGE_KEY) return;
+        var r = readRaw();
+        if (r === lastRaw) return;
+        lastRaw = r;
+        cache = parseRaw(r);
+        notify();
+      };
+      global.addEventListener('storage', storageHandler);
+
+      // BroadcastChannel / storage 이벤트가 막히는 환경(일부 file:// 등)을 위한 조용한 폴링
+      pollTimer = global.setInterval(function () {
+        var r = readRaw();
+        if (r === null || r === lastRaw) return;
+        lastRaw = r;
+        cache = parseRaw(r);
+        notify();
+      }, 1500);
+    }
+
+    return {
+      boot: boot,
+      list: function () { return Promise.resolve(readCache()); },
+      add: function (entry) {
+        var cur = readCache();
+        cur.push(entry);
+        persist(cur, 'add');
+        return Promise.resolve(entry);
+      },
+      setHidden: function (id, hidden) {
+        var cur = readCache().map(function (e) { return e.id === id ? Object.assign({}, e, { hidden: !!hidden }) : e; });
+        persist(cur, 'hide');
+        return Promise.resolve();
+      },
+      remove: function (id) {
+        persist(readCache().filter(function (e) { return e.id !== id; }), 'remove');
+        return Promise.resolve();
+      },
+      clearAll: function () {
+        persist([], 'clear');
+        return Promise.resolve();
+      },
+      seedSample: function (entries, opts) {
+        var cur = (opts && opts.append) ? readCache() : [];
+        persist(cur.concat(entries), 'seed');
+        return Promise.resolve(entries.length);
+      }
+    };
+  }
+
+  /* ───────────────────────── Supabase 어댑터 ───────────────────────── */
+
+  function createSupabaseAdapter(cfg) {
+    cfg = cfg || {};
+    var base = String(cfg.url || '').replace(/\/+$/, '');
+    var anonKey = String(cfg.anonKey || '');
+    var table = cfg.table || 'entries';
+    if (!base || !anonKey) throw new Error('config.js의 supabase.url / supabase.anonKey를 채워 주세요.');
+    var lastSig = null;
+    var pollTimer = null;
+    var started = false;
+
+    function request(path, opts) {
+      opts = opts || {};
+      var headers = {
+        'apikey': anonKey,
+        'Authorization': 'Bearer ' + anonKey,
+        'Content-Type': 'application/json'
+      };
+      if (opts.prefer) headers['Prefer'] = opts.prefer;
+      return global.fetch(base + '/rest/v1/' + table + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+      }).then(function (res) {
+        return res.text().then(function (txt) {
+          if (!res.ok) throw new Error('Supabase ' + res.status + ' ' + String(txt || '').slice(0, 200));
+          if (!txt) return null;
+          try { return JSON.parse(txt); } catch (e) { return null; }
+        });
+      });
+    }
+
+    function fromRow(r) {
+      return normalizeEntry({
+        id: r.id, text: r.text, mood: r.mood, nickname: r.nickname,
+        hidden: r.hidden, createdAt: r.created_at || r.createdAt
+      });
+    }
+
+    function signature(list) {
+      return list.map(function (e) { return e.id + (e.hidden ? 'h' : 'v'); }).join(',');
+    }
+
+    function check() {
+      return api.list().then(function (list) {
+        var sig = signature(list);
+        if (lastSig === null) { lastSig = sig; return; }
+        if (sig !== lastSig) { lastSig = sig; notify(); }
+      }).catch(function () { /* 일시적인 네트워크 오류는 다음 차례에 다시 확인 */ });
+    }
+
+    var api = {
+      list: function () {
+        return request('?select=*&order=created_at.desc&limit=1000').then(function (rows) {
+          return (rows || []).map(fromRow);
+        });
+      },
+      add: function (entry) {
+        return request('', {
+          method: 'POST',
+          prefer: 'return=representation',
+          body: { text: entry.text, mood: entry.mood, nickname: entry.nickname, hidden: false }
+        }).then(function (rows) {
+          var row = Array.isArray(rows) ? rows[0] : rows;
+          return row ? fromRow(row) : normalizeEntry(entry);
+        });
+      },
+      setHidden: function (id, hidden) {
+        return request('?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH', prefer: 'return=minimal', body: { hidden: !!hidden }
+        });
+      },
+      remove: function (id) {
+        return request('?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+      },
+      clearAll: function () {
+        return request('?id=not.is.null', { method: 'DELETE', prefer: 'return=minimal' });
+      },
+      seedSample: function (entries) {
+        return Promise.all(entries.map(function (e) { return api.add(e); })).then(function () { return entries.length; });
+      },
+      startWatching: function () {
+        if (started) return;
+        started = true;
+        api.list().then(function (list) { lastSig = signature(list); }).catch(function () {});
+        pollTimer = global.setInterval(check, 3000);
+
+        // supabase-js 실시간 구독 (인터넷이 되면 자동 시도, 실패해도 3초 폴링은 계속 동작)
+        if (cfg.realtime !== false) {
+          try {
+            global.import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(function (mod) {
+              if (!mod || typeof mod.createClient !== 'function') return;
+              var client = mod.createClient(base, anonKey);
+              client.channel('anseong-guestbook-changes')
+                .on('postgres_changes', { event: '*', schema: 'public', table: table }, function () { check(); })
+                .subscribe();
+            }).catch(function () { /* 폴링만 사용 */ });
+          } catch (e) { /* 폴링만 사용 */ }
+        }
+      }
+    };
+    return api;
+  }
+
+  /* ───────────────────────── Firebase Realtime DB 어댑터 ───────────────────────── */
+
+  function createFirebaseAdapter(cfg) {
+    cfg = cfg || {};
+    var base = String(cfg.databaseURL || '').replace(/\/+$/, '');
+    if (!base) throw new Error('config.js의 firebase.databaseURL을 채워 주세요.');
+    var endpoint = base + '/entries';
+    var lastSig = null;
+    var started = false;
+    var source = null;
+    var pollTimer = null;
+
+    function request(url, opts) {
+      opts = opts || {};
+      return global.fetch(url, {
+        method: opts.method || 'GET',
+        headers: opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+      }).then(function (res) {
+        return res.text().then(function (txt) {
+          if (!res.ok) throw new Error('Firebase ' + res.status + ' ' + String(txt || '').slice(0, 200));
+          if (!txt || txt === 'null') return null;
+          try { return JSON.parse(txt); } catch (e) { return null; }
+        });
+      });
+    }
+
+    function parseMap(map) {
+      var out = [];
+      if (map && typeof map === 'object') {
+        Object.keys(map).forEach(function (key) {
+          var v = map[key];
+          if (v && typeof v === 'object') {
+            out.push(normalizeEntry({
+              id: key, text: v.text, mood: v.mood, nickname: v.nickname,
+              hidden: v.hidden, createdAt: v.createdAt || v.created_at
+            }));
+          }
+        });
+      }
+      return out;
+    }
+
+    function signature(list) {
+      return list.map(function (e) { return e.id + (e.hidden ? 'h' : 'v'); }).join(',');
+    }
+
+    function check() {
+      return api.list().then(function (list) {
+        var sig = signature(list);
+        if (lastSig === null) { lastSig = sig; return; }
+        if (sig !== lastSig) { lastSig = sig; notify(); }
+      }).catch(function () {});
+    }
+
+    var api = {
+      list: function () {
+        return request(endpoint + '.json').then(parseMap);
+      },
+      add: function (entry) {
+        var body = {
+          text: entry.text, mood: entry.mood, nickname: entry.nickname,
+          hidden: false, createdAt: entry.createdAt
+        };
+        return request(endpoint + '/' + encodeURIComponent(entry.id) + '.json', { method: 'PUT', body: body })
+          .then(function () { return normalizeEntry(entry); });
+      },
+      setHidden: function (id, hidden) {
+        return request(endpoint + '/' + encodeURIComponent(id) + '.json', { method: 'PATCH', body: { hidden: !!hidden } });
+      },
+      remove: function (id) {
+        return request(endpoint + '/' + encodeURIComponent(id) + '.json', { method: 'DELETE' });
+      },
+      clearAll: function () {
+        return request(endpoint + '.json', { method: 'DELETE' });
+      },
+      seedSample: function (entries) {
+        return Promise.all(entries.map(function (e) { return api.add(e); })).then(function () { return entries.length; });
+      },
+      startWatching: function () {
+        if (started) return;
+        started = true;
+        api.list().then(function (list) { lastSig = signature(list); }).catch(function () {});
+        // 안전망: 12초마다 한 번 더 확인
+        pollTimer = global.setInterval(check, 12000);
+        // Firebase REST 스트리밍(EventSource)으로 즉시 반영
+        try {
+          if (typeof global.EventSource !== 'undefined') {
+            source = new global.EventSource(endpoint + '.json');
+            var onMessage = function (ev) {
+              if (!ev || !ev.data || String(ev.data).indexOf('keep-alive') >= 0) return;
+              check();
+            };
+            source.addEventListener('put', onMessage);
+            source.addEventListener('patch', onMessage);
+          }
+        } catch (e) { source = null; }
+      }
+    };
+    return api;
+  }
+
+  /* ───────────────────────── store 공개 API ───────────────────────── */
+
+  function setup() {
+    var cfg = getConfig();
+    currentMode = cfg.mode || 'local';
+    if (currentMode === 'firebase') {
+      adapter = createFirebaseAdapter(cfg.firebase || {});
+      return Promise.resolve();
+    }
+    if (currentMode === 'supabase') {
+      adapter = createSupabaseAdapter(cfg.supabase || {});
+      return Promise.resolve();
+    }
+    currentMode = 'local';
+    adapter = createLocalAdapter();
+    adapter.boot();
+    return Promise.resolve();
+  }
+
+  store.init = function () {
+    if (!initPromise) initPromise = Promise.resolve().then(setup);
+    return initPromise;
+  };
+
+  store.getMode = function () { return currentMode; };
+
+  store.list = function (opts) {
+    var includeHidden = !opts || opts.includeHidden !== false;
+    return Promise.resolve()
+      .then(function () { return adapter.list(); })
+      .then(function (list) {
+        var out = sortEntries((list || []).map(normalizeEntry));
+        if (!includeHidden) out = out.filter(function (e) { return !e.hidden; });
+        return out;
+      });
+  };
+
+  store.add = function (input) {
+    return Promise.resolve().then(function () {
+      var res = validateEntry(input);
+      if (!res.ok) {
+        var err = new Error(res.message);
+        err.validation = true;
+        err.field = res.field;
+        throw err;
+      }
+      var entry = normalizeEntry({
+        text: res.value.text, mood: res.value.mood, nickname: res.value.nickname,
+        hidden: false, createdAt: new Date().toISOString()
+      });
+      return adapter.add(entry);
+    });
+  };
+
+  store.setHidden = function (id, hidden) {
+    return Promise.resolve().then(function () { return adapter.setHidden(String(id), !!hidden); });
+  };
+
+  store.remove = function (id) {
+    return Promise.resolve().then(function () { return adapter.remove(String(id)); });
+  };
+
+  store.clearAll = function () {
+    return Promise.resolve().then(function () { return adapter.clearAll(); });
+  };
+
+  store.seedSample = function (opts) {
+    var append = !opts || opts.append !== false;
+    return Promise.resolve().then(function () {
+      return adapter.seedSample(buildSampleEntries(), { append: append });
+    });
+  };
+
+  store.subscribe = function (cb) {
+    if (typeof cb !== 'function') return function () {};
+    listeners.push(cb);
+    ensureWatching();
+    return function () {
+      var i = listeners.indexOf(cb);
+      if (i >= 0) listeners.splice(i, 1);
+    };
+  };
+
+  /* ───────────────────────── 화면용 도우미 ───────────────────────── */
+
+  store.resolvePublicUrl = function () {
+    var wall = getConfig().wall || {};
+    var custom = String(wall.publicUrl || '').trim();
+    if (custom) return custom;
+    try {
+      var u = new global.URL('index.html', global.location.href);
+      if (u.protocol === 'http:' || u.protocol === 'https:') return u.href.split('#')[0].split('?')[0];
+    } catch (e) { /* ignore */ }
+    return 'https://example.com/anseong-guestbook/';
+  };
+
+  store.moodColor = function (mood) {
+    var moods = entryConfig().moods;
+    for (var i = 0; i < moods.length; i++) if (moods[i].key === mood) return moods[i].color;
+    return '#bca5ff';
+  };
+
+  store.formatDateTime = function (iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  };
+
+  store.validateEntry = validateEntry;
+  store.entryConfig = entryConfig;
+  store.sampleCount = SAMPLES.length;
+
+  global.GuestbookStore = store;
+})(window);

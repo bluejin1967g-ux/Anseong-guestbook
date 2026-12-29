@@ -1,0 +1,337 @@
+/* 작은미술관 감상일기 — 관리자 화면 (assets/admin.js) */
+(function () {
+  'use strict';
+
+  var cfg = window.GUESTBOOK_CONFIG || {};
+  var store = window.GuestbookStore;
+  var SESSION_KEY = 'anseong-guestbook-admin-unlocked';
+
+  function $(id) { return document.getElementById(id); }
+
+  function make(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  var gate = $('gate');
+  var gateForm = $('gateForm');
+  var pinInput = $('pinInput');
+  var gateError = $('gateError');
+  var app = $('app');
+  var listEl = $('list');
+  var listEmpty = $('listEmpty');
+  var toastEl = $('toast');
+
+  var state = { entries: [], query: '', filter: 'all', unlocked: false };
+  var toastTimer = null;
+  var toastHideTimer = null;
+  var refreshTimer = null;
+
+  /* ── 알림 토스트 ────────────────────────────────────────────────── */
+
+  function toast(message) {
+    toastEl.hidden = false;
+    toastEl.textContent = message;
+    toastEl.classList.remove('show');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('show');
+      toastHideTimer = setTimeout(function () { toastEl.hidden = true; }, 300);
+    }, 2800);
+  }
+
+  /* ── PIN 잠금 ───────────────────────────────────────────────────── */
+
+  function expectedPin() {
+    return cfg.admin && cfg.admin.pin != null ? String(cfg.admin.pin) : '';
+  }
+
+  function tryUnlock(pin) {
+    var want = expectedPin();
+    if (want && String(pin).trim() === want) {
+      try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) { /* ignore */ }
+      unlock();
+      return true;
+    }
+    gateError.textContent = want ? 'PIN이 맞지 않아요. 다시 입력해 주세요.' : 'config.js의 admin.pin 이 비어 있어요.';
+    gateError.hidden = false;
+    pinInput.classList.add('has-error');
+    gate.classList.remove('shake');
+    void gate.offsetWidth;
+    gate.classList.add('shake');
+    try { pinInput.select(); } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  function unlock() {
+    state.unlocked = true;
+    gate.hidden = true;
+    app.hidden = false;
+    gateError.hidden = true;
+    pinInput.value = '';
+    pinInput.classList.remove('has-error');
+
+    var ex = cfg.exhibition || {};
+    $('aSub').textContent = (ex.title || '') + ' · ' + (ex.period || '');
+
+    var mode = store.getMode();
+    $('modeText').textContent = mode === 'local' ? '미리보기 모드 (로컬 저장소)'
+      : (mode === 'firebase' ? '실시간 연결 · Firebase' : '실시간 연결 · Supabase');
+
+    store.init().then(function () {
+      store.subscribe(scheduleRefresh);
+      return load();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      toast('저장소에 연결하지 못했어요: ' + (err && err.message ? err.message : '알 수 없는 오류'));
+    });
+  }
+
+  function lock() {
+    state.unlocked = false;
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    app.hidden = true;
+    gate.hidden = false;
+    pinInput.value = '';
+    pinInput.focus();
+  }
+
+  /* ── 목록 읽기 ──────────────────────────────────────────────────── */
+
+  function load() {
+    return store.list({ includeHidden: true }).then(function (list) {
+      state.entries = list;
+      render();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      toast('목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function scheduleRefresh() {
+    if (!state.unlocked) return;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(function () { refreshTimer = null; load(); }, 250);
+  }
+
+  /* ── 통계 · 목록 그리기 ─────────────────────────────────────────── */
+
+  function isToday(iso) {
+    var d = new Date(iso);
+    var n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  }
+
+  function render() {
+    var all = state.entries;
+    var hiddenCount = all.filter(function (e) { return e.hidden; }).length;
+    $('statTotal').textContent = String(all.length);
+    $('statPublic').textContent = String(all.length - hiddenCount);
+    $('statHidden').textContent = String(hiddenCount);
+    $('statToday').textContent = String(all.filter(function (e) { return isToday(e.createdAt); }).length);
+
+    var q = state.query.trim().toLowerCase();
+    var filtered = all.filter(function (e) {
+      if (state.filter === 'public' && e.hidden) return false;
+      if (state.filter === 'hidden' && !e.hidden) return false;
+      if (q) {
+        var hay = (e.text + ' ' + e.nickname + ' ' + e.mood).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    listEl.textContent = '';
+    listEmpty.hidden = filtered.length > 0;
+    if (!filtered.length) {
+      listEmpty.textContent = all.length
+        ? '조건에 맞는 감상일기가 없어요.'
+        : '아직 감상일기가 없어요. 방문자 화면에서 첫 글을 남겨 보거나 ‘샘플 데이터 넣기’를 눌러 보세요.';
+    }
+
+    var frag = document.createDocumentFragment();
+    filtered.forEach(function (e) { frag.appendChild(renderCard(e)); });
+    listEl.appendChild(frag);
+  }
+
+  function renderCard(e) {
+    var card = make('article', 'entry-card' + (e.hidden ? ' is-hidden' : ''));
+    card.setAttribute('data-id', e.id);
+
+    var top = make('div', 'entry-top');
+    var mood = make('span', 'entry-mood', e.mood);
+    mood.style.setProperty('--mood', store.moodColor(e.mood));
+    top.appendChild(mood);
+    top.appendChild(make('span', 'entry-nick', e.nickname));
+    top.appendChild(make('span', 'entry-time', store.formatDateTime(e.createdAt)));
+    if (e.hidden) top.appendChild(make('span', 'entry-badge', '숨김 — 모니터에 안 보임'));
+    card.appendChild(top);
+
+    card.appendChild(make('p', 'entry-text', e.text));
+
+    var actions = make('div', 'entry-actions');
+    var toggle = make('button', null, e.hidden ? '다시 보이기' : '숨기기');
+    toggle.type = 'button';
+    toggle.setAttribute('data-act', 'toggle');
+    var del = make('button', 'is-danger', '삭제');
+    del.type = 'button';
+    del.setAttribute('data-act', 'delete');
+    actions.appendChild(toggle);
+    actions.appendChild(del);
+    card.appendChild(actions);
+    return card;
+  }
+
+  /* ── 숨기기 / 삭제 ──────────────────────────────────────────────── */
+
+  listEl.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    var card = btn.closest('.entry-card');
+    if (!card) return;
+    var id = card.getAttribute('data-id');
+    var entry = state.entries.filter(function (e) { return e.id === id; })[0];
+    if (!entry) return;
+    var act = btn.getAttribute('data-act');
+    btn.disabled = true;
+
+    if (act === 'toggle') {
+      var next = !entry.hidden;
+      store.setHidden(id, next).then(function () {
+        toast(next ? '감상일기를 숨겼어요. 모니터에서 빠져요.' : '감상일기를 다시 보이게 했어요.');
+        return load();
+      }).catch(function (err) {
+        if (window.console) console.error(err);
+        btn.disabled = false;
+        toast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      });
+    } else if (act === 'delete') {
+      var shortText = entry.text.length > 40 ? entry.text.slice(0, 40) + '…' : entry.text;
+      var msg = '이 감상일기를 삭제할까요?\n\n“' + shortText + '”\n(' + entry.nickname + ')\n\n삭제한 글은 되돌릴 수 없어요.';
+      if (!window.confirm(msg)) { btn.disabled = false; return; }
+      store.remove(id).then(function () {
+        toast('감상일기를 삭제했어요.');
+        return load();
+      }).catch(function (err) {
+        if (window.console) console.error(err);
+        btn.disabled = false;
+        toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      });
+    }
+  });
+
+  /* ── CSV 내려받기 (UTF-8 BOM → Windows 엑셀 한글 OK) ────────────── */
+
+  function csvCell(value) {
+    var s = value == null ? '' : String(value);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function downloadCsv() {
+    var list = state.entries.slice().sort(function (a, b) {
+      return a.createdAt < b.createdAt ? -1 : (a.createdAt > b.createdAt ? 1 : 0);
+    });
+    var header = ['번호', '작성 일시', '기분', '닉네임', '감상일기', '공개 상태', 'ID'];
+    var lines = [header.map(csvCell).join(',')];
+    list.forEach(function (e, i) {
+      lines.push([
+        i + 1,
+        store.formatDateTime(e.createdAt),
+        e.mood,
+        e.nickname,
+        e.text,
+        e.hidden ? '숨김' : '공개',
+        e.id
+      ].map(csvCell).join(','));
+    });
+
+    var csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var d = new Date();
+    var stamp = '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes());
+
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '감상일기_' + stamp + '.csv';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+
+    toast('CSV 파일을 내려받았어요 · ' + list.length + '개' + (list.some(function (e) { return e.hidden; }) ? ' (숨김 글 포함)' : ''));
+  }
+
+  /* ── 도구 막대 ──────────────────────────────────────────────────── */
+
+  $('searchInput').addEventListener('input', function (ev) {
+    state.query = ev.target.value;
+    render();
+  });
+
+  $('filterSelect').addEventListener('change', function (ev) {
+    state.filter = ev.target.value;
+    render();
+  });
+
+  $('csvBtn').addEventListener('click', downloadCsv);
+
+  $('seedBtn').addEventListener('click', function () {
+    var n = store.sampleCount || 18;
+    var ok = window.confirm('샘플 감상일기 ' + n + '개를 목록에 추가할까요?\n\n테스트용 데이터예요. 나중에 하나씩 삭제하거나 ‘전체 삭제’로 지울 수 있어요.');
+    if (!ok) return;
+    var btn = this;
+    btn.disabled = true;
+    store.seedSample({ append: true }).then(function (count) {
+      toast('샘플 감상일기 ' + count + '개를 넣었어요.');
+      return load();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      toast('샘플 데이터를 넣지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }).then(function () { btn.disabled = false; });
+  });
+
+  $('clearBtn').addEventListener('click', function () {
+    var total = state.entries.length;
+    if (!total) { toast('삭제할 감상일기가 없어요.'); return; }
+    var ok = window.confirm('모든 감상일기 ' + total + '개를 영구 삭제할까요?\n\n삭제 전에 ‘CSV 내려받기’로 백업해 두는 것을 권해요. 되돌릴 수 없어요.');
+    if (!ok) return;
+    var btn = this;
+    btn.disabled = true;
+    store.clearAll().then(function () {
+      toast('모든 감상일기를 삭제했어요.');
+      return load();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      toast('전체 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }).then(function () { btn.disabled = false; });
+  });
+
+  /* ── 잠금 화면 이벤트 ───────────────────────────────────────────── */
+
+  gateForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    tryUnlock(pinInput.value);
+  });
+
+  pinInput.addEventListener('input', function () {
+    gateError.hidden = true;
+    pinInput.classList.remove('has-error');
+  });
+
+  $('lockBtn').addEventListener('click', lock);
+
+  /* ── 시작 ───────────────────────────────────────────────────────── */
+
+  try {
+    if (sessionStorage.getItem(SESSION_KEY) === '1') unlock();
+  } catch (e) { /* ignore */ }
+})();

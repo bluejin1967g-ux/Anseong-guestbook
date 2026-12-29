@@ -1,0 +1,7 @@
+# 개발용/임시 파일 (배포 제외)
+tools/
+tmp/
+.DS_Store
+Thumbs.db
+*.log
+node_modules/

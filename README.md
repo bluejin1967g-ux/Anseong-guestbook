@@ -1,0 +1,315 @@
+# 작은미술관 감상일기 — QR 방명록 웹앱
+
+전시 **《어느 날, 공예가 내 삶으로 들어왔다》** (문화도시 안성 아카이빙 특별전, 2027. 1. 9.(토) – 3. 28.(일))을 위한 QR 방명록입니다.
+
+- 관람객이 전시장 **QR 코드**를 찍어 휴대폰으로 한 줄 감상 + 느낌(설렘·감동·여운·평온·위로)을 남기면
+- 전시장 **세로 모니터(1080×1920)** 에 감상일기 카드가 **위로 흘러 올라가며** 실시간으로 걸리고
+- **관리자 페이지**에서 숨김·삭제·CSV 보관을 할 수 있습니다.
+
+장소는 **결갤러리**(경기 안성시 강변로 88)와 **시옷갤러리**(안성 공도읍 공도3로 9-4) 두 곳이지만, QR·방명록·모니터는 **하나로 통합**되어 있습니다.
+
+---
+
+## 1. 파일 구조
+
+```
+anseong-guestbook/
+├── index.html              방문자 휴대폰 화면 (QR을 찍으면 열리는 페이지)
+├── display.html            전시장 세로 모니터 화면 (1080×1920)
+├── admin.html              관리자 화면 (PIN 잠금 · 숨김/삭제 · CSV · 샘플)
+├── config.js               ★ 설정 한 곳 (전시 정보·모드·문구 규칙·속도·PIN)
+├── store.js                저장소 추상화 (local / firebase / supabase)
+├── qr.js                   QR 코드 SVG 그리기 (외부 CDN 없음)
+├── vendor/
+│   └── qrcode-generator.js QR 생성 라이브러리 (MIT, 오프라인 동작)
+├── assets/
+│   ├── theme.css           공통 색·질감·메모지·테이프 스타일 / 폰트 변수
+│   ├── index.css · index.js
+│   ├── display.css · display.js
+│   ├── admin.css · admin.js
+│   ├── brand.js            로고 파일을 자동으로 인식해 적용 (폰트는 theme.css의 @font-face)
+│   ├── fonts/
+│   │   ├── KBLJump-Regular.woff2       KBL 점프체 R (400) · 감상일기·본문
+│   │   ├── KBLJump-Bold.woff2          KBL 점프체 B (700) · 버튼·강조
+│   │   ├── KBLJump-EB-Condensed.woff2  KBL 점프체 EB Condensed (800) · 부제·날짜
+│   │   ├── KBLJump-EB-Extended.woff2   KBL 점프체 EB Extended (900) · 제목·테이프
+│   │   └── README.txt
+│   └── logo/
+│       ├── logo-white.svg        어두운 배경용 (지금은 자리표시용)
+│       ├── logo-color.svg        밝은 배경용 (지금은 자리표시용)
+│       └── README.txt
+└── README.md
+```
+
+외부 인터넷 의존은 **없습니다** (로컬 모드 기준). 서체는 **KBL 점프체**를 `assets/fonts/` 안에 직접 번들해 두었습니다. (외부 CDN·웹폰트 서비스 없음)
+
+> **KBL 점프체** — 한국농구연맹(KBL)이 공식 무료 배포하는 서체입니다. 개인·기업 사용자를 포함해 자유롭게 배포할 수 있고 **상업적 이용·웹 임베딩이 가능**합니다. (글꼴 자체를 유료로 판매하는 것만 금지) 자세한 내용과 원본: <https://www.kbl.or.kr/intro/font>
+
+---
+
+## 2. 먼저 미리보기 (서버 없이 이 컴퓨터에서)
+
+터미널(또는 명령 프롬프트)에서 이 폴더로 이동한 뒤 간단한 로컬 서버를 켭니다.
+
+```bash
+# macOS / Linux
+python3 -m http.server 8080
+
+# Windows (Python이 설치되어 있다면)
+py -m http.server 8080
+```
+
+브라우저에서 아래 주소를 엽니다.
+
+| 화면 | 주소 | 설명 |
+|---|---|---|
+| 방문자 휴대폰 | http://localhost:8080/index.html | 휴대폰 크기(390px)로 열면 실제와 비슷합니다 |
+| 전시장 모니터 | http://localhost:8080/display.html | 1080×1920 세로 창 · `F` 전체화면 · `Space`/클릭 일시정지 |
+| 관리자 | http://localhost:8080/admin.html | 기본 PIN **`2027`** (`config.js`의 `admin.pin`) |
+
+### 실시간 동기화 확인 (1분)
+
+1. **모니터 탭**과 **방문자 탭**을 나란히 엽니다. (같은 브라우저, 같은 주소 `localhost:8080`)
+2. 방문자 탭에서 느낌을 고르고 감상일기를 남깁니다.
+3. 모니터 탭에 **"새 감상일기가 도착했어요!"** 알림과 함께 새 카드가 톡 튀어나오며 맨 위에 걸립니다. 아래쪽 "지금까지 N개의 감상일기" 숫자도 늘어납니다.
+4. 관리자 탭에서 **숨기기**를 누르면 모니터에서 바로 사라지고, **다시 보이기**를 누르면 돌아옵니다.
+
+> **왜 파일을 더블클릭(`file://`)하지 않나요?**
+> 브라우저는 `http://localhost:8080` 같은 주소 단위로 저장 공간을 나눕니다. 파일을 직접 열면 탭끼리 실시간 동기화가 되지 않습니다. 위처럼 로컬 서버를 한 번 켜 두면 인터넷 없이도 완벽하게 동작합니다.
+
+### 미리보기 모드의 QR 코드
+
+로컬 서버로 열면 모니터의 QR에는 `127.0.0.1:8080/index.html` 주소가 들어갑니다(다른 휴대폰으로는 찍히지 않는 시연용 주소). 실제 배포 주소가 생기면 QR이 자동으로 그 주소를 담습니다. (§4 참고)
+
+### 샘플 데이터
+
+로컬 모드로 처음 열면 감상일기 21개가 자동으로 채워집니다. 관리자 화면에서 **샘플 데이터 넣기**(21개 추가) · **전체 삭제**로 초기화할 수 있습니다.
+
+---
+
+## 3. 실제 운영 배포 — GitHub Pages + 무료 실시간 DB
+
+휴대폰(관람객)과 모니터는 서로 다른 기기라서, 실제 운영에는 **인터넷에 있는 무료 저장소**가 하나 필요합니다. 구성은 두 단계입니다.
+
+1. **GitHub Pages** — 이 폴더의 웹페이지를 무료 주소(`https://아이디.github.io/저장소이름/`)로 올립니다.
+2. **무료 실시간 DB** — Firebase Realtime Database(추천) 또는 Supabase를 연결합니다.
+
+> **배포 준비 완료 (2026-12-29)** — GitHub 공개 저장소 `bluejin1967g-ux/anseong-guestbook` (main)에 올리면 GitHub Pages 주소는 <https://bluejin1967g-ux.github.io/anseong-guestbook/> 가 됩니다.
+> 지금은 `local` 모드(같은 브라우저 탭끼리만 동기화)라서, 관람객 휴대폰 → 모니터 실시간 운영에는 아래 **3-2 Firebase** 연결만 남아 있습니다.
+
+### 3-1. GitHub Pages에 올리기
+
+1. GitHub에 새 저장소(Public)를 만듭니다. 예: `anseong-guestbook`
+2. 이 폴더의 파일 전체를 저장소 최상위에 업로드합니다. (`index.html`이 바로 루트에 오도록)
+3. 저장소 **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**
+4. 1~2분 뒤 주소가 생깁니다: `https://<아이디>.github.io/anseong-guestbook/`
+
+이 주소에서 세 화면이 아래처럼 열립니다.
+
+- 방문자: `https://아이디.github.io/anseong-guestbook/index.html`
+- 모니터: `https://아이디.github.io/anseong-guestbook/display.html`
+- 관리자: `https://아이디.github.io/anseong-guestbook/admin.html`
+
+### 3-2. Firebase Realtime Database 연결 (추천 · 약 5분)
+
+무료 Spark 요금제로 전시 규모(수백~수천 개) 감당이 되고, 실시간 반영이 즉시 됩니다.
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → 프로젝트 만들기
+2. 왼쪽 **빌드 → Realtime Database → 데이터베이스 만들기** (위치: 예 `asia-southeast1`) → **잠금 모드**로 시작
+3. **규칙(Rules)** 탭에 아래를 붙여넣고 게시합니다. 글자 수·느낌 값을 제한하는 규칙입니다.
+
+```json
+{
+  "rules": {
+    "entries": {
+      ".read": true,
+      ".indexOn": ["createdAt"],
+      "$id": {
+        ".write": "(newData.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 120 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 12 && (newData.child('mood').val() === '설렘' || newData.child('mood').val() === '감동' || newData.child('mood').val() === '여운' || newData.child('mood').val() === '평온' || newData.child('mood').val() === '위로')) || !newData.exists()"
+      }
+    }
+  }
+}
+```
+
+4. **데이터** 탭에서 데이터베이스 주소를 확인합니다. 예: `https://anseong-guestbook-default-rtdb.firebaseio.com`
+5. `config.js`를 아래처럼 고쳐 저장(커밋)합니다.
+
+```js
+mode: 'firebase',
+firebase: {
+  databaseURL: 'https://anseong-guestbook-default-rtdb.firebaseio.com'
+},
+```
+
+모니터 화면 맨 아래 표시가 **"미리보기 모드" → "실시간 연결 · Firebase"** 로 바뀌고 `LIVE` 점이 빨갛게 뛰면 연결된 것입니다. 이제 관람객 각자의 휴대폰에서 남긴 글이 모니터에 바로 뜹니다.
+
+### 3-3. Supabase로 연결하기 (대안)
+
+1. [supabase.com](https://supabase.com) → 새 프로젝트 만들기
+2. **SQL Editor**에서 아래를 실행합니다.
+
+```sql
+create table if not exists public.entries (
+  id uuid primary key default gen_random_uuid(),
+  text text not null check (char_length(text) between 1 and 120),
+  mood text not null check (mood in ('설렘','감동','여운','평온','위로')),
+  nickname text not null default '익명' check (char_length(nickname) <= 12),
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.entries enable row level security;
+
+create policy "public read"   on public.entries for select using (true);
+create policy "public insert" on public.entries for insert with check (
+  char_length(text) between 1 and 120
+  and char_length(nickname) <= 12
+  and mood in ('설렘','감동','여운','평온','위로')
+);
+create policy "public update" on public.entries for update using (true) with check (true);
+create policy "public delete" on public.entries for delete using (true);
+```
+
+3. 실시간 구독을 쓰려면 **Database → Replication → `supabase_realtime`** 에 `entries` 테이블을 추가합니다. (안 켜도 3초마다 새 글을 확인하는 폴링으로 동작합니다.)
+4. **Project Settings → API** 에서 `Project URL`과 `anon public` 키를 복사해 `config.js`에 넣습니다.
+
+```js
+mode: 'supabase',
+supabase: {
+  url: 'https://abcd1234.supabase.co',
+  anonKey: 'eyJhbGciOi...',   // anon public 키 (공개되어도 되는 키)
+  table: 'entries',
+  realtime: true
+},
+```
+
+### 3-4. QR 주소 바꾸기
+
+- `config.js`의 `wall.publicUrl`을 **비워 두면** 모니터 페이지 주소를 기준으로 `index.html` 주소가 자동으로 QR에 들어갑니다. GitHub Pages에 올린 뒤에는 손댈 것이 없습니다.
+- 별도 주소(짧은 주소, 커스텀 도메인 등)를 쓰려면 `wall.publicUrl: 'https://...'` 에 직접 적습니다.
+- 바꾼 뒤 모니터를 새로고침하고, 휴대폰 카메라로 QR을 찍어 방문자 화면이 열리는지 확인하세요.
+
+### 3-5. 전시장 모니터 세팅
+
+- 세로 고정 모니터(1920×1080을 세로로 세운 1080×1920)에 연결된 PC/스마트TV 브라우저(크롬·엣지 권장)에서 `display.html`을 엽니다.
+- **`F`** 키(또는 브라우저 F11)로 전체 화면, **`Space` 또는 화면 클릭**으로 일시정지/재개.
+- 화면 크기가 어떤 비율이어도 1080×1920 세로 무대가 자동으로 맞춰집니다. (가로 모니터에서 열어도 세로 비율 그대로 가운데 미리보기로 보입니다.)
+- PC 절전 모드·화면 꺼짐을 끄고, 브라우저를 켜면 `display.html`이 바로 열리도록 시작 페이지로 설정해 두세요.
+- **현장에 와이파이가 없어도** 관람객은 각자 휴대폰 LTE/5G로 QR 페이지에 접속합니다. 모니터 PC만 인터넷(유선·핫스팟 등)에 연결되어 있으면 됩니다.
+
+---
+
+## 4. 폰트 · 로고 (KBL 점프체 번들 · 포스터 `.ai` 파일을 받으면)
+
+### 지금 들어 있는 폰트 — KBL 점프체
+
+전시 포스터(키비주얼)의 굵고 넓은 제목 글씨에 맞춰, **KBL 점프체** 네 가지 굵기를 `assets/fonts/` 안에 로컬 파일(woff2)로 번들했습니다. `assets/theme.css`의 `@font-face`가 직접 불러오며, 외부 CDN은 쓰지 않습니다.
+
+| 파일 | 글꼴 | CSS 굵기 | 쓰임 |
+|---|---|---|---|
+| `KBLJump-EB-Extended.woff2` | KBL 점프체 EB Extended | 900 | 포스터 제목(`어느 날, 공예가 내 삶으로 들어왔다`), `감상일기` 테이프, 숫자, 큰 버튼 |
+| `KBLJump-EB-Condensed.woff2` | KBL 점프체 EB Condensed | 800 | 부제(`문화도시 안성 아카이빙 특별전`), 전시 기간, 느낌 이름 |
+| `KBLJump-Bold.woff2` | KBL 점프체 B | 700 | 감상일기 카드 글, 버튼, 라벨, 강조 |
+| `KBLJump-Regular.woff2` | KBL 점프체 R | 400 | 입력 글·안내 문구·작은 글씨 |
+
+- 출처: 한국농구연맹 공식 서체 페이지 <https://www.kbl.or.kr/intro/font> (KBL 공식 배포 TTF를 woff2로 변환)
+- 개인·기업 사용자를 포함해 자유롭게 배포할 수 있고 **상업적 이용·웹 임베딩이 가능**합니다. (글꼴 자체를 유료로 판매하는 것만 금지)
+- 폰트가 없거나 로드되기 전에는 `Pretendard` → `Noto Sans KR` → `맑은 고딕` 순서의 시스템 폰트로 자연스럽게 대체됩니다.
+
+### 포스터 `.ai`의 글꼴·로고를 받으면
+
+포스터(.ai)에서 다른 글꼴이나 로고를 받으면 아래처럼 바꿔 끼우면 됩니다.
+
+| 넣을 파일 | 바꾸는 것 | 비고 |
+|---|---|---|
+| `assets/fonts/` 안의 woff2 (같은 이름으로 덮어쓰기) | 해당 굵기의 글꼴 | 포스터 글꼴을 woff2로 변환해 굵기별로 교체 |
+| `assets/logo/logo-white.svg` | 모니터·휴대폰 상단의 ‘작은미술관’ 자리 | 어두운 배경용(흰색 로고) |
+| `assets/logo/logo-color.svg` | 밝은 배경용 로고 (예비) | |
+
+- **로고는 아직 자리표시용**입니다. ‘작은미술관’ 글자를 그대로 그린 SVG이며, 공식 로고 SVG로 덮어쓰면 새로고침 시 자동으로 바뀝니다.
+- `.ai` → `.woff2` 변환: Illustrator에서 [파일 → 내보내기 → 글꼴] 또는 폰트 파일(.otf/.ttf)을 꺼낸 뒤, 무료 변환 사이트(CloudConvert, Transfonter 등)에서 woff2로 바꿉니다.
+- 폰트 크기·굵기·간격 조정은 `assets/theme.css`의 `:root` 변수와 각 CSS 파일에서 합니다.
+- 로고 자동 인식(`assets/brand.js`)은 GitHub Pages 같은 `http(s)` 주소에서만 동작합니다. `file://`로 열 때는 글자로 보입니다. 폰트는 `http(s)`·`file://` 모두에서 `@font-face`로 불러옵니다.
+
+---
+
+## 5. 보안 주의 (꼭 읽어 주세요)
+
+이 앱은 **공개 전시장 방명록**이라 민감한 개인정보를 받지 않습니다. 다만 아래를 알고 운영해 주세요.
+
+- **관리자 PIN은 화면 잠금용**입니다. `admin.html` 소스와 `config.js`를 보면 PIN을 알 수 있으므로 “실수로 누가 열지 않게 막는 잠금” 정도로 보세요. 진짜 보안이 필요하면 Firebase Authentication / Supabase Auth로 관리자 계정을 따로 만드는 강화 작업이 필요합니다.
+- **Firebase `databaseURL` / Supabase `anonKey`는 원래 공개되는 값**입니다. 보안은 규칙(§3-2, §3-3)이 담당합니다. 위 규칙은 글자 수·느낌 값은 막지만, **숨김·삭제 권한은 관리자 페이지에서만 쓰도록 규칙상 열어 둔 상태**입니다. (전시 기간 중에는 관리자 페이지로 상시 백업·관리하고, 누군가 API를 직접 호출해 지우는 상황까지 막아야 한다면 인증 기반 규칙 강화가 필요합니다.)
+- **비속어·링크 필터**는 `config.js`의 `bannedWords` 목록에 따른 간단한 차단입니다. 완벽하지 않으므로 관리자 화면에서 **숨기기/삭제**로 보완하세요. 운영 중 문제 표현이 보이면 `bannedWords`에 추가하면 됩니다.
+- 방문자 화면은 글을 **텍스트로만** 표시해 HTML/스크립트가 실행되지 않습니다.
+
+---
+
+## 6. 전시 종료 후 (2027-03-28 이후)
+
+1. `admin.html`에 들어가 **CSV 내려받기**를 누릅니다.
+   - 파일 이름: `감상일기_YYYYMMDD-HHmm.csv`
+   - **UTF-8(BOM)** 형식이라 Windows 엑셀에서 바로 열어도 한글이 깨지지 않습니다.
+   - 컬럼: `번호, 작성 일시, 기분, 닉네임, 감상일기, 공개 상태, ID`
+   - **숨김 처리한 글도 ‘숨김’ 상태로 함께 저장**됩니다. (시간 순, 오래된 글이 위)
+2. 내려받은 CSV를 클라우드/외장 드라이브 등에 **영구 보관**합니다. (이 앱의 CSV는 보관용이며 다시 불러오는 복원 기능은 없습니다.)
+3. 온라인에 남기지 않으려면 아래 중 하나를 합니다.
+   - 관리자 화면 **전체 삭제** → DB 데이터 삭제
+   - GitHub 저장소를 비공개(Private)로 바꾸거나 Settings → Pages에서 게시 중지
+   - Firebase/Supabase에서 데이터베이스(테이블)를 삭제하거나 규칙을 `".read": false, ".write": false`로 잠금
+
+---
+
+## 7. 자주 묻는 문제
+
+| 증상 | 해결 |
+|---|---|
+| 모니터의 QR에 `127.0.0.1/...` 또는 `example.com`이 찍힘 | 아직 로컬/파일 미리보기 상태입니다. GitHub Pages 배포 후 `display.html`을 배포 주소로 열거나 `config.js`의 `wall.publicUrl`을 지정하세요. |
+| 휴대폰에서 남긴 글이 모니터에 안 뜸 | ① `config.js`의 `mode`가 맞는지 ② 모니터의 `LIVE` 표시가 빨간색인지(‘연결 오류’면 인터넷/설정 확인) ③ 같은 로컬 시연이라면 두 탭이 같은 주소인지 확인 |
+| 카드가 안 흐르고 멈춰 있음 | 화면을 클릭했거나 `Space`가 눌린 상태입니다(일시정지 안내가 아래에 표시). 한 번 더 클릭하거나 `Space` |
+| 모니터 화면이 가운데 세로 띠로 작게 보임 | 가로 모니터에서 미리보기 중입니다. 세로 방향 모니터로 바꾸거나 `F` 전체화면을 쓰세요. 세로 비율 그대로 꽉 차게 보입니다. |
+| 흐르는 속도·최근 글 개수·새 글 강조 시간 바꾸기 | `config.js`의 `wall.scrollSpeedPxPerSec`, `wall.maxVisibleRecent`, `wall.newEntryHighlightMs` |
+| 글자 수·느낌·문구 규칙 바꾸기 | `config.js`의 `entry` (최대 글자 수, 닉네임 길이, 느낌 색, 금칙어) |
+| 관리자 PIN 바꾸기 | `config.js`의 `admin.pin` |
+| 샘플 글이 마음에 안 듦 | 관리자 화면에서 하나씩 삭제하거나 **전체 삭제** 후 실제 방문객 글로 시작 |
+| 로컬 데이터를 완전히 초기화 | 관리자 → 전체 삭제, 또는 브라우저 개발자도구 → Application → Local Storage → `anseong-guestbook:v1:entries` 삭제 |
+| 오늘 남긴 글 수가 실제와 다름 | ‘오늘’은 관리자 화면을 연 기기의 날짜 기준(자정 지나면 초기화)입니다 |
+
+---
+
+## 8. 기술 메모
+
+### 저장 데이터 모양
+
+```js
+{ id: 'g...', text: '한 줄 감상', mood: '설렘|감동|여운|평온|위로', nickname: '익명', hidden: false, createdAt: '2027-01-09T03:00:00.000Z' }
+```
+
+- 화면에는 **숨김 아닌 글**만 보이고, 최신순으로 정렬해 `wall.maxVisibleRecent`개(기본 30개)까지가 모니터를 돕니다. 숨긴 글과 31번째 이후 글은 삭제되지 않고 보관만 됩니다(관리자 목록·CSV 포함).
+- 모니터는 최근 글 목록을 이어 붙여 끊김 없는 고리를 만들고 `requestAnimationFrame`으로 위로 흐르게 합니다. 새 글이 도착하면 맨 위로 되감아 새 카드를 강조 표시합니다.
+
+### 모드별 저장 방식 (`store.js`)
+
+| 모드 | 저장 | 실시간 반영 |
+|---|---|---|
+| `local` (기본) | 브라우저 `localStorage` 키 `anseong-guestbook:v1:entries` | 같은 브라우저 탭끼리 `BroadcastChannel('anseong-guestbook:v1')` + `storage` 이벤트 + 1.5초 폴링 안전망 |
+| `firebase` | Realtime DB `entries/<id>` (REST PUT/PATCH/DELETE) | REST 스트리밍(`EventSource`) + 12초 폴링 안전망 |
+| `supabase` | Postgres `public.entries` (REST) | `supabase-js` 실시간 구독(가능하면) + 3초 폴링 |
+
+- 공통 API: `GuestbookStore.init()`, `.list({includeHidden})`, `.add({text, mood, nickname})`, `.setHidden(id, hidden)`, `.remove(id)`, `.clearAll()`, `.seedSample({append})`, `.subscribe(cb)`
+- 검사: `GuestbookStore.validateEntry({text, mood, nickname})` — 빈 글, 글자 수, 링크/아이디, 금칙어, 느낌 선택
+- Supabase 행 컬럼: `id(uuid, 자동), text, mood, nickname, hidden, created_at` ↔ 내부 `createdAt`으로 변환
+- QR: `GuestbookQR.render(요소, 주소, { margin, ecc, dark, light })` — `vendor/qrcode-generator.js`(Kazuhiko Arase, MIT) 사용, SVG로 그림, 외부 CDN 없음
+
+### 색·디자인 토큰 (`assets/theme.css`)
+
+| 이름 | 값 | 쓰임 |
+|---|---|---|
+| `--purple` / `--purple-dark` / `--purple-accent` | `#453887` / `#352975` / `#584aa8` | 포스터 배경 |
+| `--sky` / `--sky-hover` | `#7dccf5` / `#8acafa` | 마스킹테이프·버튼 |
+| `--lavender` / `--ink` | `#d6cdf5` / `#2a2157` | 보조 글자 / 메모지 글자 |
+| 느낌 색 | 설렘 `#ffaacd` · 감동 `#ffd082` · 여운 `#bca5ff` · 평온 `#8cd6ff` · 위로 `#a7e0be` | 느낌 버튼·카드 테두리 |
+
+---
+
+*제작: 2026-12-29 · KBL 점프체 적용 · GitHub Pages 배포용 (`bluejin1967g-ux/anseong-guestbook` → <https://bluejin1967g-ux.github.io/anseong-guestbook/>)*
