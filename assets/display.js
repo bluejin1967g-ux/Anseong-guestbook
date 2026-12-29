@@ -135,11 +135,12 @@
     card.className = 'note-card d-card' + (newIds[entry.id] ? ' is-new' : '');
     card.style.setProperty('--mood', store.moodColor(entry.mood));
     card.setAttribute('data-id', entry.id);
+    // 카드 상단 왼쪽: 마음 배지(원) + 그 옆에 닉네임, 그 아래에 감상 글
+    var head = make('div', 'd-card-head');
+    head.appendChild(make('span', 'mood-pill', entry.mood));
+    head.appendChild(make('span', 'note-nick', '— ' + entry.nickname));
+    card.appendChild(head);
     card.appendChild(make('p', 'note-text', entry.text));
-    var meta = make('div', 'note-meta');
-    meta.appendChild(make('span', 'mood-pill', entry.mood));
-    meta.appendChild(make('span', 'note-nick', '— ' + entry.nickname));
-    card.appendChild(meta);
     return card;
   }
 

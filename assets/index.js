@@ -62,6 +62,74 @@
 
   /* ── 느낌 선택 버튼 ─────────────────────────────────────────────── */
 
+  /* config의 파스텔 색에서 버튼 밑면(어두운 톤)과 글씨 대비색(#261e50 또는 #fff)을 계산합니다. */
+  function parseHex(hex) {
+    var h = String(hex || '').trim().replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+
+  function rgbToHex(rgb) {
+    return '#' + rgb.map(function (v) {
+      var n = Math.max(0, Math.min(255, Math.round(v)));
+      return (n < 16 ? '0' : '') + n.toString(16);
+    }).join('');
+  }
+
+  function rgbToHsl(rgb) {
+    var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return [h, s, l];
+  }
+
+  function hslToRgb(h, s, l) {
+    function hue(p, q, t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    if (s === 0) { var v = Math.round(l * 255); return [v, v, v]; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    return [hue(p, q, h + 1 / 3) * 255, hue(p, q, h) * 255, hue(p, q, h - 1 / 3) * 255];
+  }
+
+  function luminance(rgb) {
+    var a = rgb.map(function (v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+
+  function contrastRatio(a, b) {
+    var la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  function moodShade(rgb) {
+    var hsl = rgbToHsl(rgb);
+    return rgbToHex(hslToRgb(hsl[0], Math.min(1, hsl[1] * 0.65), Math.max(0, Math.min(1, hsl[2] * 0.72))));
+  }
+
+  function moodInk(rgb) {
+    var ink = [0x26, 0x1e, 0x50], white = [255, 255, 255];
+    return contrastRatio(rgb, ink) >= contrastRatio(rgb, white) ? '#261e50' : '#ffffff';
+  }
+
   function buildMoods() {
     (ec.moods || []).forEach(function (m, index) {
       var b = document.createElement('button');
@@ -72,7 +140,11 @@
       b.setAttribute('data-mood', m.key);
       b.tabIndex = index === 0 ? 0 : -1;
       b.style.setProperty('--mood-color', m.color);
-      b.appendChild(make('span', 'mood-dot'));
+      var rgb = parseHex(m.color);
+      if (rgb) {
+        b.style.setProperty('--mood-deep', moodShade(rgb));
+        b.style.setProperty('--mood-ink', moodInk(rgb));
+      }
       b.appendChild(make('span', 'mood-name', m.key));
 
       b.addEventListener('click', function () { selectMood(m.key); });

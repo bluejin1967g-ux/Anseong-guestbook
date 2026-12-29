@@ -33,6 +33,8 @@ anseong-guestbook/
 │   │   ├── KBLJump-Bold.woff2          KBL 점프체 B (700) · 버튼·강조
 │   │   ├── KBLJump-EB-Condensed.woff2  KBL 점프체 EB Condensed (800) · 부제·날짜
 │   │   ├── KBLJump-EB-Extended.woff2   KBL 점프체 EB Extended (900) · 제목·테이프
+│   │   ├── Pretendard-Bold.subset.woff2 Pretendard Bold (700) · 느낌 버튼 글씨 (작은 원 안)
+│   │   ├── Pretendard-LICENSE.txt       Pretendard 라이선스 (SIL Open Font License 1.1)
 │   │   └── README.txt
 │   └── logo/
 │       ├── logo-white.svg        어두운 배경용 (지금은 자리표시용)
@@ -41,7 +43,7 @@ anseong-guestbook/
 └── README.md
 ```
 
-외부 인터넷 의존은 **없습니다** (로컬 모드 기준). 서체는 **KBL 점프체**를 `assets/fonts/` 안에 직접 번들해 두었습니다. (외부 CDN·웹폰트 서비스 없음)
+외부 인터넷 의존은 **없습니다** (로컬 모드 기준). 서체는 **KBL 점프체**와 느낌 버튼 전용 **Pretendard Bold**를 `assets/fonts/` 안에 직접 번들해 두었습니다. (외부 CDN·웹폰트 서비스 없음)
 
 > **KBL 점프체** — 한국농구연맹(KBL)이 공식 무료 배포하는 서체입니다. 개인·기업 사용자를 포함해 자유롭게 배포할 수 있고 **상업적 이용·웹 임베딩이 가능**합니다. (글꼴 자체를 유료로 판매하는 것만 금지) 자세한 내용과 원본: <https://www.kbl.or.kr/intro/font>
 
@@ -186,8 +188,9 @@ supabase: {
 
 ### 3-4. QR 주소 바꾸기
 
-- `config.js`의 `wall.publicUrl`을 **비워 두면** 모니터 페이지 주소를 기준으로 `index.html` 주소가 자동으로 QR에 들어갑니다. GitHub Pages에 올린 뒤에는 손댈 것이 없습니다.
-- 별도 주소(짧은 주소, 커스텀 도메인 등)를 쓰려면 `wall.publicUrl: 'https://...'` 에 직접 적습니다.
+- **현재 `config.js`의 `wall.publicUrl`은 `'https://is.gd/anseong'`** — 타이핑하기 좋은 짧은 주소입니다. 이 주소는 `https://bluejin1967g-ux.github.io/Anseong-guestbook/index.html`로 301 리다이렉트되며, 모니터 QR에는 이 짧은 주소가 그대로 담깁니다.
+- `wall.publicUrl`을 **비워 두면** 모니터 페이지 주소를 기준으로 `index.html` 주소가 자동으로 QR에 들어갑니다.
+- 다른 주소(짧은 주소, 커스텀 도메인 등)를 쓰려면 `wall.publicUrl: 'https://...'` 에 직접 적습니다.
 - 바꾼 뒤 모니터를 새로고침하고, 휴대폰 카메라로 QR을 찍어 방문자 화면이 열리는지 확인하세요.
 
 ### 3-5. 전시장 모니터 세팅
@@ -209,13 +212,26 @@ supabase: {
 | 파일 | 글꼴 | CSS 굵기 | 쓰임 |
 |---|---|---|---|
 | `KBLJump-EB-Extended.woff2` | KBL 점프체 EB Extended | 900 | 포스터 제목(`어느 날, 공예가 내 삶으로 들어왔다`), `감상일기` 테이프, 숫자, 큰 버튼 |
-| `KBLJump-EB-Condensed.woff2` | KBL 점프체 EB Condensed | 800 | 부제(`문화도시 안성 아카이빙 특별전`), 전시 기간, 느낌 이름 |
+| `KBLJump-EB-Condensed.woff2` | KBL 점프체 EB Condensed | 800 | 부제(`문화도시 안성 아카이빙 특별전`), 전시 기간 |
 | `KBLJump-Bold.woff2` | KBL 점프체 B | 700 | 감상일기 카드 글, 버튼, 라벨, 강조 |
 | `KBLJump-Regular.woff2` | KBL 점프체 R | 400 | 입력 글·안내 문구·작은 글씨 |
 
 - 출처: 한국농구연맹 공식 서체 페이지 <https://www.kbl.or.kr/intro/font> (KBL 공식 배포 TTF를 woff2로 변환)
 - 개인·기업 사용자를 포함해 자유롭게 배포할 수 있고 **상업적 이용·웹 임베딩이 가능**합니다. (글꼴 자체를 유료로 판매하는 것만 금지)
 - 폰트가 없거나 로드되기 전에는 `Pretendard` → `Noto Sans KR` → `맑은 고딕` 순서의 시스템 폰트로 자연스럽게 대체됩니다.
+
+### 느낌 버튼 글씨 — Pretendard Bold (2026-12-29 추가)
+
+방문자 화면의 느낌 버튼(설렘·감동·여운·평온·위로)은 작은 원(약 59~64px) 안에 두 글자가 들어가서, 굵고 넓은 KBL 점프체로는 글씨가 뭉개져 보인다는 피드백이 있었습니다. 그래서 이 버튼 글씨만 **Pretendard Bold**로 바꿨습니다.
+
+| 파일 | 글꼴 | CSS 굵기 | 쓰임 |
+|---|---|---|---|
+| `Pretendard-Bold.subset.woff2` | Pretendard Bold | 700 | 방문자 화면 느낌 버튼 이름 (`--font-mood`) |
+
+- 출처: <https://github.com/orioncactus/pretendard> (v1.3.9 배포본의 한국어 상용 음절 포함 subset woff2, 원본 그대로 번들)
+- 라이선스: **SIL Open Font License 1.1** (`Pretendard-LICENSE.txt`) — 상업적 이용·웹 임베딩·재배포 가능
+- `assets/theme.css`의 `@font-face`(family `Pretendard`, weight 700)와 `--font-mood` 변수에서 불러옵니다. Pretendard가 없으면 `system-ui` → `Apple SD Gothic Neo` → `Noto Sans KR` → `맑은 고딕` 순서의 시스템 고딕체로 대체됩니다.
+- 느낌 버튼은 `config.js`의 느낌 색(`entry.moods[].color`)으로 **원 전체를 꽉 채우고**, 같은 색에서 계산한 어두운 톤을 밑면(입체 그림자)으로, 글씨는 대비가 가장 좋은 `#261e50` 또는 흰색을 자동 선택합니다. (5가지 느낌 색 모두 `#261e50` 글씨와 대비 7.2:1 이상 — WCAG AA·AAA 충족)
 
 ### 포스터 `.ai`의 글꼴·로고를 받으면
 
@@ -269,7 +285,7 @@ supabase: {
 | 모니터에 `Firebase 권한 거부 (Realtime Database 규칙 게시 필요)` 또는 `401 Permission denied` | Firebase 콘솔 → Realtime Database → 규칙 탭에 §3-2 규칙을 붙여넣고 **게시**를 누릅니다. 게시 전에는 읽기·쓰기가 모두 거부됩니다. |
 | 카드가 안 흐르고 멈춰 있음 | 화면을 클릭했거나 `Space`가 눌린 상태입니다(일시정지 안내가 아래에 표시). 한 번 더 클릭하거나 `Space` |
 | 모니터 화면이 가운데 세로 띠로 작게 보임 | 가로 모니터에서 미리보기 중입니다. 세로 방향 모니터로 바꾸거나 `F` 전체화면을 쓰세요. 세로 비율 그대로 꽉 차게 보입니다. |
-| 흐르는 속도·최근 글 개수·새 글 강조 시간 바꾸기 | `config.js`의 `wall.scrollSpeedPxPerSec`, `wall.maxVisibleRecent`, `wall.newEntryHighlightMs` |
+| 흐르는 속도·최근 글 개수·새 글 강조 시간 바꾸기 | `config.js`의 `wall.scrollSpeedPxPerSec` (현재 84px/초), `wall.maxVisibleRecent`, `wall.newEntryHighlightMs` |
 | 글자 수·느낌·문구 규칙 바꾸기 | `config.js`의 `entry` (최대 글자 수, 닉네임 길이, 느낌 색, 금칙어) |
 | 관리자 PIN 바꾸기 | `config.js`의 `admin.pin` |
 | 샘플 글이 마음에 안 듦 | 관리자 화면에서 하나씩 삭제하거나 **전체 삭제** 후 실제 방문객 글로 시작 |
@@ -287,7 +303,7 @@ supabase: {
 ```
 
 - 화면에는 **숨김 아닌 글**만 보이고, 최신순으로 정렬해 `wall.maxVisibleRecent`개(기본 30개)까지가 모니터를 돕니다. 숨긴 글과 31번째 이후 글은 삭제되지 않고 보관만 됩니다(관리자 목록·CSV 포함).
-- 모니터는 최근 글 목록을 이어 붙여 끊김 없는 고리를 만들고 `requestAnimationFrame`으로 위로 흐르게 합니다. 새 글이 도착하면 맨 위로 되감아 새 카드를 강조 표시합니다.
+- 모니터는 최근 글 목록을 이어 붙여 끊김 없는 고리를 만들고 `requestAnimationFrame`으로 위로 흐르게 합니다. (속도 `config.js`의 `wall.scrollSpeedPxPerSec`, 현재 **84px/초** — 2026-12-29에 42→84로 2배 상향) 새 글이 도착하면 맨 위로 되감아 1.5초 동안 멈춰 새 카드를 읽게 한 뒤 다시 흐르고, 12초 동안 새 카드를 강조 표시합니다.
 
 ### 모드별 저장 방식 (`store.js`)
 
@@ -309,7 +325,10 @@ supabase: {
 | `--purple` / `--purple-dark` / `--purple-accent` | `#453887` / `#352975` / `#584aa8` | 포스터 배경 |
 | `--sky` / `--sky-hover` | `#7dccf5` / `#8acafa` | 마스킹테이프·버튼 |
 | `--lavender` / `--ink` | `#d6cdf5` / `#2a2157` | 보조 글자 / 메모지 글자 |
-| 느낌 색 | 설렘 `#ffaacd` · 감동 `#ffd082` · 여운 `#bca5ff` · 평온 `#8cd6ff` · 위로 `#a7e0be` | 느낌 버튼·카드 테두리 |
+| 느낌 색 | 설렘 `#ffaacd` · 감동 `#ffd082` · 여운 `#bca5ff` · 평온 `#8cd6ff` · 위로 `#a7e0be` | 방문자 느낌 버튼 채움·카드 테두리·모니터 배지 |
+| 느낌 버튼 밑면(어두운 톤) | 느낌 색을 HSL로 밝기 ×0.72, 채도 ×0.65 (예: 설렘 `#ffaacd` → `#db578d`) | 방문자 느낌 버튼 입체 그림자 (`--mood-deep`, index.js가 계산) |
+| 모니터 카드 마음 배지 | `display.css`의 `.d-card .mood-pill` — 96px 완전 원형, `--mood` 색 채움, `#261e50` 글씨, Pretendard Bold 40px (카드 상단 왼쪽·닉네임은 원 오른쪽) | 모니터 카드만 (폰 완료 화면의 `.mood-pill`은 `theme.css` 그대로) |
+| 모니터 꼬리말 갤러리 이름 | `display.css`의 `.d-venues-names` — Pretendard Bold 700, 33px, `#fff` (아래 주소 `small`은 그대로) | 모니터 화면 |
 
 ---
 

@@ -18,6 +18,12 @@ woff2로 변환해 이 폴더에 넣어 두었습니다. assets/theme.css 의 @f
    모든 사용자에게 자유롭게 배포할 수 있고 상업적 이용·웹 임베딩이 가능합니다.
    (글꼴 자체를 유료로 판매하는 것만 금지, 왜곡·변형은 권장하지 않음)
 
+  Pretendard-Bold.subset.woff2 → font-weight 700 (--font-mood)
+      방문자 화면 느낌 버튼(설렘·감동·여운·평온·위로) 글씨 전용.
+      작은 원 안에서도 또렷하게 보이는 깔끔한 고딕체.
+      출처 https://github.com/orioncactus/pretendard (v1.3.9 원본 subset woff2)
+      라이선스는 옆의 Pretendard-LICENSE.txt (SIL Open Font License 1.1).
+
 폰트 파일이 없거나 로드되기 전에는 Pretendard → Noto Sans KR → 맑은 고딕 순서의
 시스템 폰트로 자연스럽게 대체됩니다.
 

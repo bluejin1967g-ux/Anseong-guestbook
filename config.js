@@ -67,10 +67,10 @@ window.GUESTBOOK_CONFIG = {
   /* ── 전시장 모니터 화면(display.html) ───────────────────────── */
   wall: {
     maxVisibleRecent: 30,        // 모니터에 돌릴 최근 감상일기 수 (나머지는 보관만)
-    scrollSpeedPxPerSec: 42,     // 위로 흘러 올라가는 속도 (px/초)
+    scrollSpeedPxPerSec: 84,     // 위로 흘러 올라가는 속도 (px/초) — 2배 상향
     newEntryHighlightMs: 12000,  // 새 글이 도착했을 때 강조 표시하는 시간
     showModeBadge: true,         // 화면 맨 아래 미리보기 모드 표시
-    publicUrl: ''                // QR에 담을 방문자 주소. 비우면 현재 모니터 주소 기준으로 index.html 자동 사용
+    publicUrl: 'https://is.gd/anseong'  // QR에 담을 방문자 주소(짧은 주소 → index.html로 리다이렉트). 비우면 현재 모니터 주소 기준으로 index.html 자동 사용
   },
 
   /* ── 관리자 페이지(admin.html) ──────────────────────────────── */

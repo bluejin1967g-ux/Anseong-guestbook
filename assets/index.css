@@ -161,7 +161,9 @@ body.page-guestbook {
   color: var(--lavender-dim);
 }
 
-/* 느낌 선택 (설렘 · 감동 · 여운 · 평온 · 위로) */
+/* 느낌 선택 (설렘 · 감동 · 여운 · 평온 · 위로)
+   — 색을 가득 채운 동그란 '입체 버튼'. 밑면(어두운 톤)이 보이고 누르면 내려앉습니다.
+   --mood-color(채움) · --mood-deep(밑면) · --mood-ink(글씨)는 index.js가 config 색에서 계산해 넣습니다. */
 .mood-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -169,56 +171,95 @@ body.page-guestbook {
 }
 
 .mood-opt {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
   width: 100%;
   aspect-ratio: 1 / 1;
   min-width: 0;
   padding: 0;
-  border: 3px solid var(--mood-color);
+  border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .08);
-  color: #fff;
+  background-color: var(--mood-color);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 46%);
+  color: var(--mood-ink, #261e50);
   cursor: pointer;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease, color .15s ease;
+  touch-action: manipulation;
+  box-shadow:
+    0 4px 0 var(--mood-deep, #2a1f60),
+    0 6px 10px rgba(10, 5, 40, .35),
+    inset 0 2px 0 rgba(255, 255, 255, .55),
+    inset 0 -2px 0 rgba(38, 30, 80, .10);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
 }
 
-.mood-opt:hover { background: rgba(255, 255, 255, .15); }
-.mood-opt:active { transform: scale(.95); }
+@media (hover: hover) {
+  .mood-opt:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow:
+      0 5px 0 var(--mood-deep, #2a1f60),
+      0 9px 14px rgba(10, 5, 40, .4),
+      inset 0 2px 0 rgba(255, 255, 255, .6),
+      inset 0 -2px 0 rgba(38, 30, 80, .10);
+  }
+}
+
+.mood-opt:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--mood-deep, #2a1f60),
+    0 2px 4px rgba(10, 5, 40, .3),
+    inset 0 2px 3px rgba(38, 30, 80, .18);
+}
+
 .mood-opt:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-.mood-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--mood-color);
-  box-shadow: 0 0 12px var(--mood-color);
-  transition: background-color .15s ease, box-shadow .15s ease;
-}
-
 .mood-name {
-  font-size: 16px;
-  font-weight: 800;
+  position: relative;
+  font-family: var(--font-mood);
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: .01em;
-  line-height: 1.15;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
+/* 선택됨: 흰 테두리 + 위로 들림 + 오른쪽 위 체크 배지 */
 .mood-opt[aria-checked="true"] {
-  background: var(--mood-color);
-  color: #261e50;
-  border-color: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, .2), 0 10px 22px rgba(10, 5, 40, .38);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px rgba(255, 255, 255, .24),
+    0 8px 0 var(--mood-deep, #2a1f60),
+    0 12px 16px rgba(10, 5, 40, .4),
+    inset 0 2px 0 rgba(255, 255, 255, .6);
 }
 
-.mood-opt[aria-checked="true"] .mood-dot {
-  background: #261e50;
-  box-shadow: none;
+.mood-opt[aria-checked="true"]:active {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px rgba(255, 255, 255, .24),
+    0 5px 0 var(--mood-deep, #2a1f60),
+    0 8px 10px rgba(10, 5, 40, .35),
+    inset 0 2px 3px rgba(38, 30, 80, .14);
+}
+
+.mood-opt[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5l4.1 4.1L18.5 7.5' fill='none' stroke='%23261e50' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px 13px no-repeat;
+  box-shadow: 0 2px 5px rgba(10, 5, 40, .35);
+  pointer-events: none;
 }
 
 /* 감상 textarea */
@@ -520,7 +561,9 @@ body.page-guestbook {
   .guestbook { padding-left: 18px; padding-right: 18px; }
   .mood-grid { gap: 7px; }
   .mood-name { font-size: 16px; }
-  .mood-dot { width: 10px; height: 10px; }
+  .mood-opt { box-shadow: 0 3px 0 var(--mood-deep, #2a1f60), 0 5px 8px rgba(10, 5, 40, .35), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(38, 30, 80, .10); }
+  .mood-opt[aria-checked="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(255, 255, 255, .24), 0 6px 0 var(--mood-deep, #2a1f60), 0 10px 14px rgba(10, 5, 40, .4), inset 0 2px 0 rgba(255, 255, 255, .6); }
+  .mood-opt[aria-checked="true"]::after { width: 19px; height: 19px; top: -1px; right: -3px; background-size: 12px 12px; }
   .field-label { font-size: 15px; }
   .gb-intro { font-size: 13px; }
   .gb-period { font-size: 17px; }

@@ -39,6 +39,8 @@
   */
   --font-display: "KBL Jump", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "NanumGothic", sans-serif;
   --font-body: "KBL Jump", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "NanumGothic", sans-serif;
+  /* 작은 원 안의 짧은 글씨(느낌 버튼) 전용 — 깔끔한 고딕체 Pretendard Bold, 없으면 시스템 고딕 */
+  --font-mood: "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 
   --radius-lg: 34px;
   --radius-md: 24px;
@@ -72,6 +74,18 @@
   font-family: "KBL Jump";
   src: url("fonts/KBLJump-EB-Extended.woff2") format("woff2");
   font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Pretendard Bold @font-face (로컬 파일 · 외부 CDN 없음) ─────────────────
+   느낌 버튼(설렘·감동·여운·평온·위로)처럼 작은 원 안에 들어가는 글씨 전용.
+   SIL Open Font License 1.1 (Pretendard-LICENSE.txt) — 한국어 상용 음절 전체 포함.
+   출처 https://github.com/orioncactus/pretendard */
+@font-face {
+  font-family: "Pretendard";
+  src: url("fonts/Pretendard-Bold.subset.woff2") format("woff2");
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
