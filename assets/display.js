@@ -260,7 +260,7 @@
     liveBadge.classList.add('is-offline');
     liveBadge.textContent = '';
     liveBadge.appendChild(make('i', 'live-dot'));
-    liveBadge.appendChild(document.createTextNode('연결 끊김'));
+    liveBadge.appendChild(document.createTextNode('인터넷 연결 끊김'));
     var msg = (err && err.message) ? String(err.message) : '';
     var reason = '';
     if (/Firebase\s+401|Permission denied/i.test(msg)) {
@@ -269,7 +269,7 @@
       reason = ' · Firebase 연결 끊김';
     }
     modeBadge.textContent = wcfg.showModeBadge !== false
-      ? ('연결 끊김' + reason + ' · ' + keyHint)
+      ? ('인터넷 연결 끊김' + reason + ' · ' + keyHint)
       : keyHint;
   }
 
