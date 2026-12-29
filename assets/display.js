@@ -105,13 +105,13 @@
 
   var mode = (cfg.mode === 'firebase' || cfg.mode === 'supabase') ? cfg.mode : 'local';
   var keyHint = 'Space 일시정지 · F 전체 화면';
+  var modeBadgeNormal = keyHint;
   if (wcfg.showModeBadge !== false) {
     var modeLabel = mode === 'firebase' ? '실시간 연결 · Firebase'
       : (mode === 'supabase' ? '실시간 연결 · Supabase' : '미리보기 모드 (이 브라우저 탭끼리 동기화)');
-    modeBadge.textContent = modeLabel + ' · ' + keyHint;
-  } else {
-    modeBadge.textContent = keyHint;
+    modeBadgeNormal = modeLabel + ' · ' + keyHint;
   }
+  modeBadge.textContent = modeBadgeNormal;
 
   /* ── 카드 만들기 ─────────────────────────────────────────────────── */
 
@@ -261,11 +261,30 @@
     arrivalBadge.hidden = true;
   }
 
-  function showOffline() {
+  function showOffline(err) {
     liveBadge.classList.add('is-offline');
     liveBadge.textContent = '';
     liveBadge.appendChild(make('i', 'live-dot'));
     liveBadge.appendChild(document.createTextNode('연결 오류'));
+    var msg = (err && err.message) ? String(err.message) : '';
+    var reason = '';
+    if (/Firebase\s+401|Permission denied/i.test(msg)) {
+      reason = ' · Firebase 권한 거부 (Realtime Database 규칙 게시 필요)';
+    } else if (mode === 'firebase') {
+      reason = ' · Firebase 연결 오류';
+    }
+    modeBadge.textContent = wcfg.showModeBadge !== false
+      ? ('연결 오류' + reason + ' · ' + keyHint)
+      : keyHint;
+  }
+
+  function showOnline() {
+    liveBadge.classList.remove('is-offline');
+    if (liveBadge.textContent === 'LIVE') return;
+    liveBadge.textContent = '';
+    liveBadge.appendChild(make('i', 'live-dot'));
+    liveBadge.appendChild(document.createTextNode('LIVE'));
+    modeBadge.textContent = modeBadgeNormal;
   }
 
   /* ── 데이터 새로 읽기 ───────────────────────────────────────────── */
@@ -278,7 +297,7 @@
     if (!store) return Promise.resolve();
     return store.list({ includeHidden: false }).then(function (list) {
       totalCountEl.textContent = String(list.length);
-      liveBadge.classList.remove('is-offline');
+      showOnline();
 
       var loop = list.slice(0, MAX_RECENT);
 
@@ -315,7 +334,7 @@
       firstLoad = false;
     }).catch(function (err) {
       if (window.console) console.error(err);
-      showOffline();
+      showOffline(err);
     });
   }
 
@@ -332,7 +351,7 @@
       return refresh();
     }).catch(function (err) {
       if (window.console) console.error(err);
-      showOffline();
+      showOffline(err);
     });
   }
 

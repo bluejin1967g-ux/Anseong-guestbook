@@ -22,15 +22,15 @@ window.GUESTBOOK_CONFIG = {
   },
 
   /* ── 저장소 모드 ────────────────────────────────────────────── */
-  // 'local'    : 서버 없이 이 브라우저 탭끼리 실시간 동기화 (지금 시연용 기본값)
-  // 'firebase' : Firebase Realtime Database — 여러 휴대폰 → 모니터 실시간 (운영 추천)
+  // 'local'    : 서버 없이 이 브라우저 탭끼리 실시간 동기화 (시연용)
+  // 'firebase' : Firebase Realtime Database — 여러 휴대폰 → 모니터 실시간 (운영)
   // 'supabase' : Supabase — REST + 실시간(가능하면) / 3초 폴링
-  mode: 'local',
+  mode: 'firebase',
 
   // Firebase 운영 시: Realtime Database 주소만 넣으면 됩니다.
   // 예) 'https://anseong-guestbook-default-rtdb.firebaseio.com'
   firebase: {
-    databaseURL: ''
+    databaseURL: 'https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app'
   },
 
   // Supabase 운영 시: 프로젝트 주소와 anon public key 를 넣습니다.

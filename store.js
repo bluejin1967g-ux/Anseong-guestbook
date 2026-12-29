@@ -466,7 +466,8 @@
     function check() {
       return api.list().then(function (list) {
         var sig = signature(list);
-        if (lastSig === null) { lastSig = sig; return; }
+        // 처음 연결에 실패했다가(예: 규칙 게시 전 401) 나중에 성공하면 화면에 알려 준다.
+        if (lastSig === null) { lastSig = sig; notify(); return; }
         if (sig !== lastSig) { lastSig = sig; notify(); }
       }).catch(function () {});
     }

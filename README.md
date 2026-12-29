@@ -95,7 +95,7 @@ py -m http.server 8080
 2. **무료 실시간 DB** — Firebase Realtime Database(추천) 또는 Supabase를 연결합니다.
 
 > **배포 완료 (2026-12-29)** — GitHub 공개 저장소 `bluejin1967g-ux/Anseong-guestbook` (main, GitHub Pages)에 올라가 있으며, 주소는 <https://bluejin1967g-ux.github.io/Anseong-guestbook/> 입니다. 저장소 이름의 `A`가 대문자이므로 Pages 주소도 대소문자를 구분합니다(소문자 `anseong-guestbook` 주소는 404).
-> 지금은 `local` 모드(같은 브라우저 탭끼리만 동기화)라서, 관람객 휴대폰 → 모니터 실시간 운영에는 아래 **3-2 Firebase** 연결만 남아 있습니다.
+> **Firebase 연결 (2026-12-29)** — `config.js`를 `mode: 'firebase'`, Realtime Database 주소 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app`로 설정해 배포했습니다. **다만 Firebase 콘솔에서 규칙(Rules)을 아직 게시하지 않아 현재 DB 응답이 `401 Permission denied`입니다.** 콘솔 → Realtime Database → 규칙 탭에 아래 §3-2 규칙을 붙여넣고 **게시**를 누르면 됩니다. 게시 전에는 모니터 상단 `LIVE` 배지가 `연결 오류`, 하단 문구가 `연결 오류 · Firebase 권한 거부 (Realtime Database 규칙 게시 필요)`로 표시되고, 게시하면 모니터를 새로고침하지 않아도 자동으로 `LIVE`·`실시간 연결 · Firebase`로 돌아옵니다.
 
 ### 3-1. GitHub Pages에 올리기
 
@@ -132,13 +132,13 @@ py -m http.server 8080
 }
 ```
 
-4. **데이터** 탭에서 데이터베이스 주소를 확인합니다. 예: `https://anseong-guestbook-default-rtdb.firebaseio.com`
-5. `config.js`를 아래처럼 고쳐 저장(커밋)합니다.
+4. **데이터** 탭에서 데이터베이스 주소를 확인합니다. 예: `https://anseong-guestbook-default-rtdb.firebaseio.com` (지역을 `asia-southeast1`로 만들면 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app` 형태입니다.)
+5. `config.js`를 아래처럼 고쳐 저장(커밋)합니다. (이 저장소는 이미 아래 주소로 설정되어 있습니다.)
 
 ```js
 mode: 'firebase',
 firebase: {
-  databaseURL: 'https://anseong-guestbook-default-rtdb.firebaseio.com'
+  databaseURL: 'https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app'
 },
 ```
 
@@ -266,6 +266,7 @@ supabase: {
 |---|---|
 | 모니터의 QR에 `127.0.0.1/...` 또는 `example.com`이 찍힘 | 아직 로컬/파일 미리보기 상태입니다. GitHub Pages 배포 후 `display.html`을 배포 주소로 열거나 `config.js`의 `wall.publicUrl`을 지정하세요. |
 | 휴대폰에서 남긴 글이 모니터에 안 뜸 | ① `config.js`의 `mode`가 맞는지 ② 모니터의 `LIVE` 표시가 빨간색인지(‘연결 오류’면 인터넷/설정 확인) ③ 같은 로컬 시연이라면 두 탭이 같은 주소인지 확인 |
+| 모니터에 `Firebase 권한 거부 (Realtime Database 규칙 게시 필요)` 또는 `401 Permission denied` | Firebase 콘솔 → Realtime Database → 규칙 탭에 §3-2 규칙을 붙여넣고 **게시**를 누릅니다. 게시 전에는 읽기·쓰기가 모두 거부됩니다. |
 | 카드가 안 흐르고 멈춰 있음 | 화면을 클릭했거나 `Space`가 눌린 상태입니다(일시정지 안내가 아래에 표시). 한 번 더 클릭하거나 `Space` |
 | 모니터 화면이 가운데 세로 띠로 작게 보임 | 가로 모니터에서 미리보기 중입니다. 세로 방향 모니터로 바꾸거나 `F` 전체화면을 쓰세요. 세로 비율 그대로 꽉 차게 보입니다. |
 | 흐르는 속도·최근 글 개수·새 글 강조 시간 바꾸기 | `config.js`의 `wall.scrollSpeedPxPerSec`, `wall.maxVisibleRecent`, `wall.newEntryHighlightMs` |
