@@ -303,12 +303,29 @@
   });
 
   $('clearBtn').addEventListener('click', function () {
+    var btn = this;
+    if (btn.disabled) return;
     var total = state.entries.length;
     if (!total) { toast('삭제할 감상일기가 없어요.'); return; }
-    var ok = window.confirm('모든 감상일기 ' + total + '개를 영구 삭제할까요?\n\n삭제 전에 ‘CSV 내려받기’로 백업해 두는 것을 권해요. 되돌릴 수 없어요.');
-    if (!ok) return;
-    var btn = this;
     btn.disabled = true;
+
+    // 1단계: 한 번 더 확인
+    var ok = window.confirm('모든 감상일기 ' + total + '개를 영구 삭제할까요?\n\n삭제 전에 ‘CSV 내려받기’로 백업해 두는 것을 권해요. 되돌릴 수 없어요.');
+    if (!ok) { btn.disabled = false; return; }
+
+    // 2단계: ‘삭제’라고 직접 입력해야 진행 (실수로 누르는 것을 막기 위함)
+    var answer = window.prompt('마지막 확인이에요.\n\n모든 감상일기 ' + total + '개가 영구 삭제되며 되돌릴 수 없어요.\n계속하려면 아래에 ‘삭제’라고 정확히 입력해 주세요.');
+    if (answer === null) {
+      btn.disabled = false;
+      toast('전체 삭제를 취소했어요.');
+      return;
+    }
+    if (String(answer).trim() !== '삭제') {
+      btn.disabled = false;
+      toast('‘삭제’라고 정확히 입력하지 않아 취소했어요. 아무것도 지워지지 않았어요.');
+      return;
+    }
+
     store.clearAll().then(function () {
       toast('모든 감상일기를 삭제했어요.');
       return load();
