@@ -33,7 +33,6 @@
   var liveBadge = $('liveBadge');
   var totalCountEl = $('totalCount');
   var qrBox = $('qrBox');
-  var qrUrlText = $('qrUrlText');
   var modeBadge = $('modeBadge');
 
   /* ── 전시 정보 반영 ─────────────────────────────────────────────── */
@@ -86,10 +85,6 @@
 
   /* ── QR 코드 ─────────────────────────────────────────────────────── */
 
-  function prettyUrl(u) {
-    return String(u).replace(/^https?:\/\//, '').replace(/\/$/, '');
-  }
-
   var publicUrl = store ? store.resolvePublicUrl() : '';
   try {
     window.GuestbookQR.render(qrBox, publicUrl, {
@@ -98,8 +93,6 @@
   } catch (e) {
     if (window.console) console.error(e);
   }
-  qrUrlText.textContent = prettyUrl(publicUrl);
-  qrUrlText.title = publicUrl;
 
   /* ── 맨 아래 모드 표시 ──────────────────────────────────────────── */
 

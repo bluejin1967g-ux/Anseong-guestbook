@@ -153,7 +153,7 @@ body.page-display {
   position: relative;
   flex: none;
   width: 272px;
-  padding: 18px 18px 14px;
+  padding: 18px;
   border-radius: 26px;
   background: #fff;
   color: var(--ink);
@@ -192,16 +192,6 @@ body.page-display {
   font-weight: 700;
   letter-spacing: -.02em;
   color: #261e50;
-}
-
-.d-qr-url {
-  margin-top: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #7d72ad;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── 흘러 올라가는 감상일기 벽 ─────────────────────────────────────── */

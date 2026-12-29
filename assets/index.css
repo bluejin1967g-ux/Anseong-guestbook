@@ -489,38 +489,6 @@ body.page-guestbook {
   stroke-linejoin: round;
 }
 
-.done-again {
-  align-self: center;
-  min-height: 36px;
-  margin-top: 0;
-  padding: 4px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--lavender);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgba(214, 205, 245, .45);
-  text-underline-offset: 5px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: color .15s ease, background-color .15s ease;
-}
-
-.done-again:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, .08);
-}
-
-.done-again:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-
-.done-auto {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--lavender-dim);
-}
-
 /* ── 꼬리말 ─────────────────────────────────────────────────────────── */
 
 .gb-foot {

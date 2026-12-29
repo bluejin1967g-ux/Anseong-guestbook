@@ -55,14 +55,10 @@
   var connectError = $('connectError');
   var doneView = $('doneView');
   var doneCard = $('doneCard');
-  var doneAuto = $('doneAuto');
-  var againBtn = $('againBtn');
 
   var selectedMood = null;
   var moodButtons = [];
   var busy = false;
-  var resetTimer = null;
-  var countdownTimer = null;
 
   /* ── 느낌 선택 버튼 ─────────────────────────────────────────────── */
 
@@ -171,44 +167,6 @@
 
     if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) { /* ignore */ } }
     try { doneView.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { doneView.scrollIntoView(); }
-
-    startCountdown(20);
-  }
-
-  function startCountdown(seconds) {
-    stopTimers();
-    var left = seconds;
-    doneAuto.textContent = left + '초 뒤 처음 화면으로 돌아갑니다';
-    countdownTimer = window.setInterval(function () {
-      left -= 1;
-      if (left <= 0) { resetForm(false); return; }
-      doneAuto.textContent = left + '초 뒤 처음 화면으로 돌아갑니다';
-    }, 1000);
-  }
-
-  function stopTimers() {
-    if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
-    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
-  }
-
-  function resetForm(focusText) {
-    stopTimers();
-    form.reset();
-    selectedMood = null;
-    moodButtons.forEach(function (b) {
-      b.setAttribute('aria-checked', 'false');
-      b.tabIndex = b === moodButtons[0] ? 0 : -1;
-    });
-    updateCounter();
-    hideError();
-    doneCard.textContent = '';
-    doneView.hidden = true;
-    form.hidden = false;
-    document.body.classList.remove('is-done');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (focusText) {
-      try { textarea.focus({ preventScroll: true }); } catch (e) { textarea.focus(); }
-    }
   }
 
   /* ── 전송 ───────────────────────────────────────────────────────── */
@@ -271,7 +229,6 @@
     nickname.addEventListener('input', hideError);
 
     form.addEventListener('submit', handleSubmit);
-    againBtn.addEventListener('click', function () { resetForm(true); });
 
     store.init().catch(function (err) {
       if (window.console) console.error(err);
