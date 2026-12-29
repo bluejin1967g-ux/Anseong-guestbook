@@ -406,6 +406,179 @@ body.page-admin {
   color: var(--lavender-dim);
 }
 
+/* ── 모니터 설정 (2026-12-30: 돌림 글 수 1~100 · 스크롤 속도 1~10단계) ─────── */
+
+.a-settings {
+  margin-top: 16px;
+  padding: 18px 20px 16px;
+  border: 2px solid rgba(255, 255, 255, .18);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .07);
+}
+
+.a-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.a-settings-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: #fff;
+}
+
+.a-settings-sub {
+  font-size: 13px;
+  color: var(--lavender-dim);
+}
+
+.set-row + .set-row {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(255, 255, 255, .16);
+}
+
+.set-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.set-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-input {
+  width: 110px;
+  height: 48px;
+  padding: 0 12px 0 16px;
+  border: 2px solid rgba(255, 255, 255, .3);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.set-input:focus {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 4px rgba(125, 204, 245, .16);
+}
+
+.set-input.has-error { border-color: #ff8ca1; }
+
+.set-unit {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--lavender);
+}
+
+.set-save {
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 17px;
+}
+
+.set-save[disabled] { opacity: .55; cursor: not-allowed; }
+
+.set-hint {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--lavender-dim);
+}
+
+.set-hint strong { color: #fff; font-weight: 800; }
+
+.set-msg {
+  margin-top: 6px;
+  min-height: 1em;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.set-msg:empty { display: none; }
+.set-msg.is-ok { color: #a7e0be; }
+.set-msg.is-error { color: #ffd0da; }
+
+.set-local {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ffe4b8;
+}
+
+.set-local[hidden] { display: none; }
+.set-error { color: #ffd0da; }
+
+/* 스크롤 속도 1~10 버튼 — 넓으면 한 줄 10개, 좁으면(560px 이하) 5개씩 두 줄.
+   터치 영역은 높이 56px / 폭 최소 50px 이상으로 손가락으로 누르기 좋게. */
+.speed-steps {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.speed-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border: 2px solid rgba(255, 255, 255, .28);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font-family: var(--font-mood);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .15s ease, border-color .15s ease, transform .1s ease, opacity .15s ease;
+}
+
+.speed-btn-num {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.speed-btn-px {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--lavender-dim);
+}
+
+.speed-btn:hover { background: rgba(255, 255, 255, .16); }
+.speed-btn:active { transform: translateY(1px); }
+.speed-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.speed-btn.is-active {
+  background: var(--sky);
+  border-color: #fff;
+  color: #261e50;
+  box-shadow: 0 0 0 3px rgba(125, 204, 245, .28);
+}
+
+.speed-btn.is-active .speed-btn-px { color: #2a2157; }
+.speed-btn[disabled] { opacity: .5; cursor: not-allowed; }
+
 /* ── 알림 토스트 ────────────────────────────────────────────────────── */
 
 .toast {
@@ -441,6 +614,8 @@ body.page-admin {
   .a-search input { width: 100%; }
   .a-buttons { margin-left: 0; }
   .entry-card { padding: 16px 16px 12px; }
+  .a-settings { padding: 16px 14px 14px; }
+  .speed-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

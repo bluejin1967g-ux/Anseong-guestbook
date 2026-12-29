@@ -56,6 +56,35 @@
         <div class="stat"><span class="stat-label">오늘 남긴 글</span><strong id="statToday">0</strong></div>
       </div>
 
+      <!-- ── 모니터 설정 (2026-12-30: 돌림 글 수 1~100 · 스크롤 속도 1~10단계) ── -->
+      <section class="a-settings" aria-labelledby="settingsTitle">
+        <div class="a-settings-head">
+          <h2 class="a-settings-title" id="settingsTitle">모니터 설정</h2>
+          <p class="a-settings-sub">바꾸면 켜져 있는 모니터에 바로 반영돼요.</p>
+        </div>
+
+        <div class="set-row">
+          <label class="set-label" for="maxRecentInput">모니터에 돌릴 최근 감상일기 수</label>
+          <div class="set-inline">
+            <input id="maxRecentInput" class="set-input" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="예) 50" aria-describedby="maxRecentHint maxRecentMsg">
+            <span class="set-unit">개</span>
+            <button type="button" class="btn btn-primary set-save" id="maxRecentSave">저장</button>
+          </div>
+          <p class="set-hint" id="maxRecentHint">1~100 사이 정수로 넣어 주세요. 지금은 <strong id="maxRecentNow">50</strong>개까지 모니터에 돕니다. 나머지 글은 지워지지 않고 보관만 돼요.</p>
+          <p class="set-msg" id="maxRecentMsg" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="set-row">
+          <span class="set-label" id="speedLabel">스크롤 속도 (1~10단계)</span>
+          <div class="speed-steps" id="speedSteps" role="group" aria-labelledby="speedLabel"></div>
+          <p class="set-hint" id="speedHint">지금은 <strong id="speedNow">5단계 · 84px/초</strong>. 1단계 30 · 5단계 84 · 10단계 150px/초. 너무 빠르면 읽기 어렵고 TV가 버벅일 수 있어요.</p>
+          <p class="set-msg" id="speedMsg" role="status" aria-live="polite"></p>
+        </div>
+
+        <p class="set-local set-error" id="settingsReadError" role="status" aria-live="polite" hidden></p>
+        <p class="set-local" id="settingsLocalNote" hidden>미리보기(로컬) 모드에서는 이 브라우저에서만 바뀌어요. 실제 모니터에는 Firebase 모드에서 반영됩니다.</p>
+      </section>
+
       <div class="a-toolbar">
         <div class="a-search">
           <label class="visually-hidden" for="searchInput">내용이나 닉네임 검색</label>

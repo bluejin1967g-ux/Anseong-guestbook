@@ -14,12 +14,21 @@
 
   var STORAGE_KEY = 'anseong-guestbook:v1:entries';
   var CHANNEL_NAME = 'anseong-guestbook:v1';
+  var SETTINGS_KEY = 'anseong-guestbook:v1:settings';
   var TAB_ID = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 
+  /* 모니터 설정(2026-12-30) — 관리자 화면에서 바꾸는 값. Firebase 모드에서는 RTDB의
+     settings/wall/{maxVisibleRecent, scrollSpeedStep}에 저장하고, 로컬(미리보기) 모드에서는
+     이 브라우저의 localStorage에만 저장합니다(다른 기기·실제 모니터에는 반영되지 않음).
+     scrollSpeedStep 은 1~10단계 정수, px/초 환산은 아래 표(1단계 30 · 5단계 84 · 10단계 150). */
+  var SPEED_STEP_PX = [30, 44, 57, 71, 84, 98, 111, 125, 138, 150];
+
   var listeners = [];
+  var settingsListeners = [];
   var adapter = null;
   var currentMode = 'local';
   var watchStarted = false;
+  var settingsWatchStarted = false;
   var initPromise = null;
 
   var store = {};
@@ -92,6 +101,35 @@
     if (watchStarted) return;
     watchStarted = true;
     if (adapter && typeof adapter.startWatching === 'function') adapter.startWatching();
+  }
+
+  function notifySettings() {
+    settingsListeners.slice().forEach(function (cb) {
+      try { cb(); } catch (e) { if (global.console) console.error(e); }
+    });
+  }
+
+  function ensureSettingsWatching() {
+    if (settingsWatchStarted) return;
+    settingsWatchStarted = true;
+    if (adapter && typeof adapter.startSettingsWatching === 'function') adapter.startSettingsWatching();
+  }
+
+  function toIntInRange(value, lo, hi) {
+    if (value === null || value === undefined || typeof value === 'boolean') return null;
+    var s = String(value).trim();
+    if (!/^[0-9]+$/.test(s)) return null;
+    var n = parseInt(s, 10);
+    if (!isFinite(n) || n < lo || n > hi) return null;
+    return n;
+  }
+
+  function normalizeSettings(raw) {
+    raw = raw || {};
+    return {
+      maxVisibleRecent: toIntInRange(raw.maxVisibleRecent, 1, 100),
+      scrollSpeedStep: toIntInRange(raw.scrollSpeedStep, 1, 10)
+    };
   }
 
   /* ───────────────────────── 입력 검사 ───────────────────────── */
@@ -190,11 +228,21 @@
 
     var cache = null;
     var lastRaw = null;
+    var lastSettingsRaw = null;
     var pollTimer = null;
     var storageHandler = null;
 
     function readRaw() {
       try { return global.localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+    }
+
+    function readSettingsRaw() {
+      try { return global.localStorage.getItem(SETTINGS_KEY); } catch (e) { return null; }
+    }
+
+    function parseSettingsRaw(raw) {
+      if (raw == null) return {};
+      try { var o = JSON.parse(raw); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
     }
 
     function parseRaw(raw) {
@@ -247,10 +295,14 @@
         cache = parseRaw(raw);
       }
 
+      lastSettingsRaw = readSettingsRaw();
+
       if (channel && typeof channel.addEventListener === 'function') {
         channel.addEventListener('message', function (ev) {
           var d = ev && ev.data;
-          if (!d || d.type !== 'entries-changed' || d.source === TAB_ID) return;
+          if (!d || d.source === TAB_ID) return;
+          if (d.type === 'settings-changed') { lastSettingsRaw = null; notifySettings(); return; }
+          if (d.type !== 'entries-changed') return;
           if (Array.isArray(d.entries)) cache = d.entries.map(normalizeEntry);
           var r = readRaw();
           if (r !== null) {
@@ -262,7 +314,12 @@
       }
 
       storageHandler = function (ev) {
-        if (ev && ev.key !== null && ev.key !== STORAGE_KEY) return;
+        if (ev && ev.key !== null && ev.key !== STORAGE_KEY && ev.key !== SETTINGS_KEY) return;
+        if (!ev || ev.key === null || ev.key === SETTINGS_KEY) {
+          var sr = readSettingsRaw();
+          if (sr !== lastSettingsRaw) { lastSettingsRaw = sr; notifySettings(); }
+        }
+        if (ev && ev.key === SETTINGS_KEY) return;
         var r = readRaw();
         if (r === lastRaw) return;
         lastRaw = r;
@@ -273,6 +330,8 @@
 
       // BroadcastChannel / storage 이벤트가 막히는 환경(일부 file:// 등)을 위한 조용한 폴링
       pollTimer = global.setInterval(function () {
+        var sr = readSettingsRaw();
+        if (sr !== lastSettingsRaw) { lastSettingsRaw = sr; notifySettings(); }
         var r = readRaw();
         if (r === null || r === lastRaw) return;
         lastRaw = r;
@@ -307,6 +366,23 @@
         var cur = (opts && opts.append) ? readCache() : [];
         persist(cur.concat(entries), 'seed');
         return Promise.resolve(entries.length);
+      },
+      getSettings: function () {
+        return Promise.resolve(normalizeSettings(parseSettingsRaw(readSettingsRaw())));
+      },
+      saveSettings: function (patch) {
+        var cur = parseSettingsRaw(readSettingsRaw());
+        var p = patch || {};
+        if (p.maxVisibleRecent !== undefined) cur.maxVisibleRecent = p.maxVisibleRecent;
+        if (p.scrollSpeedStep !== undefined) cur.scrollSpeedStep = p.scrollSpeedStep;
+        var raw = JSON.stringify(cur);
+        try { global.localStorage.setItem(SETTINGS_KEY, raw); } catch (e) { /* ignore */ }
+        lastSettingsRaw = raw;
+        if (channel) {
+          try { channel.postMessage({ type: 'settings-changed', source: TAB_ID, settings: cur }); } catch (e2) { /* ignore */ }
+        }
+        notifySettings();
+        return Promise.resolve(normalizeSettings(cur));
       }
     };
   }
@@ -393,6 +469,9 @@
       seedSample: function (entries) {
         return Promise.all(entries.map(function (e) { return api.add(e); })).then(function () { return entries.length; });
       },
+      // Supabase 모드에서는 모니터 설정(RTDB settings)을 지원하지 않습니다 — 읽기는 빈 값, 저장은 안내 오류
+      getSettings: function () { return Promise.resolve({}); },
+      saveSettings: function () { return Promise.reject(new Error('모니터 설정 저장은 Firebase 모드에서만 지원해요.')); },
       startWatching: function () {
         if (started) return;
         started = true;
@@ -423,10 +502,14 @@
     var base = String(cfg.databaseURL || '').replace(/\/+$/, '');
     if (!base) throw new Error('config.js의 firebase.databaseURL을 채워 주세요.');
     var endpoint = base + '/entries';
+    var settingsEndpoint = base + '/settings/wall';
     var lastSig = null;
     var started = false;
     var source = null;
     var pollTimer = null;
+    var settingsStarted = false;
+    var settingsSource = null;
+    var settingsPoll = null;
 
     function request(url, opts) {
       opts = opts || {};
@@ -495,6 +578,38 @@
       },
       seedSample: function (entries) {
         return Promise.all(entries.map(function (e) { return api.add(e); })).then(function () { return entries.length; });
+      },
+      // 모니터 설정: RTDB settings/wall/{maxVisibleRecent, scrollSpeedStep} (규칙에 이 경로 읽기/쓰기 허용 필요)
+      getSettings: function () {
+        return request(settingsEndpoint + '.json');
+      },
+      saveSettings: function (patch) {
+        return request(settingsEndpoint + '.json', { method: 'PATCH', body: patch });
+      },
+      startSettingsWatching: function () {
+        if (settingsStarted) return;
+        settingsStarted = true;
+        var last = null;
+        function checkS() {
+          api.getSettings().then(function (s) {
+            var sig = JSON.stringify(s || {});
+            if (last === null) { last = sig; return; }
+            if (sig !== last) { last = sig; notifySettings(); }
+          }).catch(function () {});
+        }
+        checkS();
+        settingsPoll = global.setInterval(checkS, 12000);
+        try {
+          if (typeof global.EventSource !== 'undefined') {
+            settingsSource = new global.EventSource(settingsEndpoint + '.json');
+            var onSettings = function (ev) {
+              if (!ev || !ev.data || String(ev.data).indexOf('keep-alive') >= 0) return;
+              notifySettings();
+            };
+            settingsSource.addEventListener('put', onSettings);
+            settingsSource.addEventListener('patch', onSettings);
+          }
+        } catch (e) { settingsSource = null; }
       },
       startWatching: function () {
         if (started) return;
@@ -599,6 +714,80 @@
     return function () {
       var i = listeners.indexOf(cb);
       if (i >= 0) listeners.splice(i, 1);
+    };
+  };
+
+  /* ───────────────────────── 모니터 설정 (2026-12-30) ─────────────────────────
+     maxVisibleRecent : 모니터에 돌릴 최근 감상일기 수 (1~100 정수)
+     scrollSpeedStep  : 스크롤 속도 단계 (1~10 정수) → SPEED_STEP_PX 표로 px/초 환산
+     자세한 한계·표는 store.settingsLimits / store.scrollSpeedStepPx 참고. */
+
+  store.settingsLimits = { maxVisibleRecent: { min: 1, max: 100 }, scrollSpeedStep: { min: 1, max: 10 } };
+  store.scrollSpeedStepPx = SPEED_STEP_PX.slice();
+
+  store.speedPxForStep = function (step) {
+    var n = toIntInRange(step, 1, 10);
+    return n === null ? null : SPEED_STEP_PX[n - 1];
+  };
+
+  store.stepForSpeedPx = function (px) {
+    var p = Number(px);
+    if (!isFinite(p)) return null;
+    var best = 1, diff = Infinity;
+    for (var i = 0; i < SPEED_STEP_PX.length; i++) {
+      var d = Math.abs(SPEED_STEP_PX[i] - p);
+      if (d < diff) { diff = d; best = i + 1; }
+    }
+    return best;
+  };
+
+  store.getSettings = function () {
+    return Promise.resolve()
+      .then(function () { return adapter && typeof adapter.getSettings === 'function' ? adapter.getSettings() : null; })
+      .then(normalizeSettings);
+  };
+
+  store.saveSettings = function (patch) {
+    return Promise.resolve().then(function () {
+      patch = patch || {};
+      var out = {};
+      if (patch.maxVisibleRecent !== undefined) {
+        var n = toIntInRange(patch.maxVisibleRecent, 1, 100);
+        if (n === null) {
+          var e1 = new Error('모니터에 돌릴 글 수는 1~100 사이 정수로 넣어 주세요.');
+          e1.validation = true; e1.field = 'maxVisibleRecent';
+          throw e1;
+        }
+        out.maxVisibleRecent = n;
+      }
+      if (patch.scrollSpeedStep !== undefined) {
+        var s = toIntInRange(patch.scrollSpeedStep, 1, 10);
+        if (s === null) {
+          var e2 = new Error('스크롤 속도는 1~10단계 중에서 골라 주세요.');
+          e2.validation = true; e2.field = 'scrollSpeedStep';
+          throw e2;
+        }
+        out.scrollSpeedStep = s;
+      }
+      if (out.maxVisibleRecent === undefined && out.scrollSpeedStep === undefined) {
+        var e3 = new Error('저장할 설정 값이 없어요.');
+        e3.validation = true;
+        throw e3;
+      }
+      if (!adapter || typeof adapter.saveSettings !== 'function') {
+        throw new Error('이 저장소에서는 설정을 저장할 수 없어요.');
+      }
+      return adapter.saveSettings(out);
+    }).then(function () { notifySettings(); });
+  };
+
+  store.subscribeSettings = function (cb) {
+    if (typeof cb !== 'function') return function () {};
+    settingsListeners.push(cb);
+    ensureSettingsWatching();
+    return function () {
+      var i = settingsListeners.indexOf(cb);
+      if (i >= 0) settingsListeners.splice(i, 1);
     };
   };
 

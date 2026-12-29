@@ -7,8 +7,8 @@
   var wcfg = cfg.wall || {};
   var store = window.GuestbookStore;
 
-  var SPEED = Math.max(1, Number(wcfg.scrollSpeedPxPerSec) || 42);       // px/초
-  var MAX_RECENT = Math.max(1, Number(wcfg.maxVisibleRecent) || 30);
+  var SPEED = Math.max(1, Number(wcfg.scrollSpeedPxPerSec) || 42);       // px/초 (기본 84 · 설정 단계가 있으면 그 값으로)
+  var MAX_RECENT = Math.max(1, Math.min(100, Number(wcfg.maxVisibleRecent) || 50));      // 최근 50개(2026-12-30 30 → 50 · 1~100)
   var HIGHLIGHT_MS = Math.max(1000, Number(wcfg.newEntryHighlightMs) || 12000);
 
   function $(id) { return document.getElementById(id); }
@@ -32,6 +32,7 @@
   var pausedBadge = $('pausedBadge');
   var liveBadge = $('liveBadge');
   var totalCountEl = $('totalCount');
+  var leaderEl = $('moodLeader');
   var qrBox = $('qrBox');
   var modeBadge = $('modeBadge');
 
@@ -96,15 +97,11 @@
 
   /* ── 맨 아래 모드 표시 ──────────────────────────────────────────── */
 
+  // 2026-12-30: 맨 아래 '실시간 연결 · Firebase · Space 일시정지 · F 전체 화면 · R 회전 방향'
+  // 안내 줄은 평상시 표시하지 않습니다(요소를 비워 두면 display.css의 .d-mode:empty/기본
+  // display:none 으로 숨김). 연결이 끊겼을 때만 showOffline()이 '인터넷 연결 끊김' 경고를
+  // 띄우고, 그때만 .stage.is-offline이 경고 줄 자리를 따로 냅니다. 헤더 LIVE 점은 그대로.
   var mode = (cfg.mode === 'firebase' || cfg.mode === 'supabase') ? cfg.mode : 'local';
-  var keyHint = 'Space 일시정지 · F 전체 화면';
-  var modeBadgeNormal = keyHint;
-  if (wcfg.showModeBadge !== false) {
-    var modeLabel = mode === 'firebase' ? '실시간 연결 · Firebase'
-      : (mode === 'supabase' ? '실시간 연결 · Supabase' : '미리보기 모드 (이 브라우저 탭끼리 동기화)');
-    modeBadgeNormal = modeLabel + ' · ' + keyHint;
-  }
-  modeBadge.textContent = modeBadgeNormal;
 
   /* ── 카드 만들기 ─────────────────────────────────────────────────── */
 
@@ -146,19 +143,125 @@
     return 'rgba(188, 165, 255, ' + alpha + ')';
   }
 
+  /* ── 1·2등 마음 왕관과 하단 리더 문구 ──────────────────────────────
+     보이는(숨김 아닌) 감상일기만 셉니다. 글이 0개면 왕관·문구 모두 숨김.
+     1등 = 가장 많은 마음(동률이면 동률 마음 모두 금관).
+     2등 = 그다음으로 많은 마음(동률이면 동률 마음 모두 은관, 2등 집계가 0이면 은관 없음).
+     하단 문구는 1등만 적습니다: '지금 가장 많은 마음 · 감동'(동률이면 ' · 설렘'처럼 이어 씀). */
+
+  var goldMoods = [];
+  var silverMoods = [];
+  var lastLeadKey = '';
+  var crownSeq = 0;
+
+  function computeLeaders(list) {
+    var order = [];
+    var counts = {};
+    var moods = (cfg.entry && cfg.entry.moods) || [];
+    var i, key;
+    // 마음 순서는 설정(config.entry.moods: 설렘·감동·여운·평온·위로) 순 — 동률 표기도 이 순서로
+    for (i = 0; i < moods.length; i++) {
+      key = moods[i] && moods[i].key;
+      if (key && !counts.hasOwnProperty(key)) { order.push(key); counts[key] = 0; }
+    }
+    for (i = 0; i < list.length; i++) {
+      key = list[i] && list[i].mood;
+      if (key == null || key === '') continue;
+      if (!counts.hasOwnProperty(key)) { order.push(key); counts[key] = 0; }
+      counts[key] += 1;
+    }
+    var top = 0, second = 0;
+    for (i = 0; i < order.length; i++) {
+      if (counts[order[i]] > top) top = counts[order[i]];
+    }
+    for (i = 0; i < order.length; i++) {
+      var c = counts[order[i]];
+      if (c < top && c > second) second = c;
+    }
+    goldMoods = [];
+    silverMoods = [];
+    if (top > 0) {
+      for (i = 0; i < order.length; i++) if (counts[order[i]] === top) goldMoods.push(order[i]);
+    }
+    if (second > 0) {
+      for (i = 0; i < order.length; i++) if (counts[order[i]] === second) silverMoods.push(order[i]);
+    }
+  }
+
+  function moodRank(mood) {
+    if (goldMoods.indexOf(mood) >= 0) return 1;
+    if (silverMoods.indexOf(mood) >= 0) return 2;
+    return 0;
+  }
+
+  // 인라인 SVG 왕관 — 이모지 폰트에 기대지 않고 구형 TV Chromium에서도 똑같이 그려집니다.
+  // rank 1 = 금관(#ffd24a 계열), rank 2 = 은관(#dfe4ee·#c3ccda 계열). 같은 모양, 다른 색·크기.
+  function crownMarkup(rank, gid) {
+    var gold = rank === 1;
+    var hi = gold ? '#fff3b0' : '#ffffff';
+    var mid = gold ? '#ffd24a' : '#dfe4ee';
+    var lo = gold ? '#f2a51f' : '#aeb8c9';
+    var band = gold ? '#ffb92e' : '#c3ccda';
+    var dark = gold ? '#7a4a00' : '#4a5265';
+    var pearl = gold ? '#fff6c9' : '#f5f8fd';
+    var gem = gold ? '#ff6f91' : '#7f9bd8';
+    return '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + hi + '"/><stop offset=".55" stop-color="' + mid + '"/><stop offset="1" stop-color="' + lo + '"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M6 24 L3.5 10.5 L13.5 17.5 L20 4.5 L26.5 17.5 L36.5 10.5 L34 24 Z" fill="url(#' + gid + ')" stroke="' + dark + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<rect x="5.5" y="22.5" width="29" height="7" rx="3.5" fill="' + band + '" stroke="' + dark + '" stroke-width="2.2"/>' +
+      '<circle cx="20" cy="26" r="2.1" fill="' + gem + '"/>' +
+      '<circle cx="12" cy="26" r="1.4" fill="' + pearl + '"/>' +
+      '<circle cx="28" cy="26" r="1.4" fill="' + pearl + '"/>' +
+      '<circle cx="3.5" cy="10.5" r="2.9" fill="' + pearl + '" stroke="' + dark + '" stroke-width="1.8"/>' +
+      '<circle cx="20" cy="4.5" r="3.1" fill="' + pearl + '" stroke="' + dark + '" stroke-width="1.8"/>' +
+      '<circle cx="36.5" cy="10.5" r="2.9" fill="' + pearl + '" stroke="' + dark + '" stroke-width="1.8"/>' +
+      '</svg>';
+  }
+
+  function buildCrown(rank) {
+    var gold = rank === 1;
+    var crown = make('span', 'mood-crown ' + (gold ? 'is-gold' : 'is-silver'));
+    crown.setAttribute('data-rank', String(rank));
+    crown.setAttribute('role', 'img');
+    crown.setAttribute('aria-label', gold ? '지금 가장 많은 마음 왕관 (1위)' : '두 번째로 많은 마음 왕관 (2위)');
+    crownSeq += 1;
+    crown.innerHTML = crownMarkup(rank, 'mood-crown-grad-' + crownSeq);
+    return crown;
+  }
+
+  function renderLeader() {
+    if (!leaderEl) return;
+    leaderEl.textContent = '';
+    if (!goldMoods.length) { leaderEl.hidden = true; return; }
+    leaderEl.hidden = false;
+    leaderEl.appendChild(make('span', 'd-leader-label', '지금 가장 많은 마음'));
+    var moods = make('span', 'd-leader-moods');
+    for (var i = 0; i < goldMoods.length; i++) {
+      moods.appendChild(document.createTextNode(' · '));
+      moods.appendChild(make('span', 'd-leader-mood', goldMoods[i]));
+    }
+    leaderEl.appendChild(moods);
+  }
+
   function buildCard(entry) {
     var card = document.createElement('article');
     card.className = 'note-card d-card' + (newIds[entry.id] ? ' is-new' : '');
     var moodColor = store.moodColor(entry.mood);
     card.style.setProperty('--mood', moodColor);
     // 카드 뒤 마음 색 은은한 글로우(display.css .d-card box-shadow) — rgba로 넘겨 구형 브라우저 안전
-    // 2026-12-30: "약간 강하다" 피드백으로 α 0.42/0.20 → 0.24/0.10 (절반 수준, 은은하게)
-    card.style.setProperty('--mood-glow', hexToRgba(moodColor, 0.24));
-    card.style.setProperty('--mood-glow-soft', hexToRgba(moodColor, 0.10));
+    // 2026-12-30: TV 스크롤 끊김을 덜려고 큰 52px 번짐 레이어를 빼고 작은 한 겹(18px 1px)만 남겼습니다.
+    // 한 겹만 남기면 시인성이 떨어져 α는 0.24 → 0.36으로 조정(전체 번짐은 이전보다 작거나 같음, CSS 주석 참고).
+    card.style.setProperty('--mood-glow', hexToRgba(moodColor, 0.36));
     card.setAttribute('data-id', entry.id);
     // 왼쪽: 마음 배지(원). 오른쪽 한 열: 닉네임 위, 감상 글 아래.
     // 카드 높이는 내용(배지 96px / 오른쪽 글줄)만큼만 자동으로 늘고 줄어든다.
-    card.appendChild(make('span', 'mood-pill', entry.mood));
+    // 1·2등 마음 카드에는 배지 꼭대기 위에 작은 왕관(금·은)을 얹는다.
+    var pill = make('span', 'mood-pill', entry.mood);
+    var rank = moodRank(entry.mood);
+    if (rank) pill.appendChild(buildCrown(rank));
+    card.appendChild(pill);
     var main = make('div', 'd-card-main');
     main.appendChild(make('span', 'note-nick', '— ' + entry.nickname));
     main.appendChild(make('p', 'note-text', entry.text));
@@ -289,18 +392,22 @@
     } else if (mode === 'firebase') {
       reason = ' · Firebase 연결 끊김';
     }
-    modeBadge.textContent = wcfg.showModeBadge !== false
-      ? ('인터넷 연결 끊김' + reason + ' · ' + keyHint)
-      : keyHint;
+    // 연결이 끊겼을 때만 맨 아래에 경고 한 줄을 띄웁니다. (평상시 모드·키 안내 줄은 없음)
+    modeBadge.textContent = '인터넷 연결 끊김' + reason;
+    modeBadge.classList.add('is-offline');
+    stage.classList.add('is-offline');
   }
 
   function showOnline() {
     liveBadge.classList.remove('is-offline');
-    if (liveBadge.textContent === 'LIVE') return;
-    liveBadge.textContent = '';
-    liveBadge.appendChild(make('i', 'live-dot'));
-    liveBadge.appendChild(document.createTextNode('LIVE'));
-    modeBadge.textContent = modeBadgeNormal;
+    if (liveBadge.textContent !== 'LIVE') {
+      liveBadge.textContent = '';
+      liveBadge.appendChild(make('i', 'live-dot'));
+      liveBadge.appendChild(document.createTextNode('LIVE'));
+    }
+    modeBadge.classList.remove('is-offline');
+    modeBadge.textContent = '';
+    stage.classList.remove('is-offline');
   }
 
   /* ── 데이터 새로 읽기 ───────────────────────────────────────────── */
@@ -314,6 +421,12 @@
     return store.list({ includeHidden: false }).then(function (list) {
       totalCountEl.textContent = String(list.length);
       showOnline();
+
+      computeLeaders(list);
+      renderLeader();
+      var leadKey = goldMoods.join(',') + '|' + silverMoods.join(',');
+      var leadChanged = leadKey !== lastLeadKey;
+      lastLeadKey = leadKey;
 
       var loop = list.slice(0, MAX_RECENT);
 
@@ -339,7 +452,7 @@
             newIds = {};
             rebuild();
           }, HIGHLIGHT_MS);
-        } else if (changed) {
+        } else if (changed || leadChanged) {
           entries = loop;
           rebuild();
         }
@@ -359,12 +472,57 @@
     refreshTimer = window.setTimeout(function () { refreshTimer = null; refresh(); }, 60);
   }
 
+  /* ── 모니터 설정 (관리자 화면 → RTDB settings/wall · 2026-12-30) ────────
+     maxVisibleRecent (1~100) → MAX_RECENT. 바뀌면 refresh()가 목록을 새 개수로 다시 잘라
+       rebuild 합니다. rebuild는 offset(스크롤 위치)을 그대로 두므로 보던 자리가 유지됩니다.
+     scrollSpeedStep (1~10) → SPEED = 표로 환산한 px/초(1단계 30 · 5단계 84 · 10단계 150).
+       이 값은 다음 프레임부터 바로 쓰이므로 rebuild 없이 SPEED 변수만 바꿉니다.
+     설정이 없거나(기본값) 읽을 수 없으면 config.js의 wall.maxVisibleRecent / scrollSpeedPxPerSec를 씁니다. */
+
+  var settingsReady = false;
+  var settingsTimer = null;
+
+  function clampRecent(v) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = Number(wcfg.maxVisibleRecent) || 50;
+    if (n < 1) n = 1;
+    if (n > 100) n = 100;
+    return n;
+  }
+
+  function applySettings(s, trigger) {
+    if (!s) return;
+    if (s.scrollSpeedStep != null && store && typeof store.speedPxForStep === 'function') {
+      var px = store.speedPxForStep(s.scrollSpeedStep);
+      if (px) SPEED = px;
+    }
+    var nextMax = clampRecent(s.maxVisibleRecent != null ? s.maxVisibleRecent : (Number(wcfg.maxVisibleRecent) || 50));
+    if (nextMax !== MAX_RECENT) {
+      MAX_RECENT = nextMax;
+      if (trigger && settingsReady) refresh();
+    }
+  }
+
+  function pullSettings(trigger) {
+    if (!store || typeof store.getSettings !== 'function') return Promise.resolve();
+    return store.getSettings().then(function (s) { applySettings(s, trigger); }).catch(function () {
+      /* 설정 읽기 실패(Firebase 규칙 미게시 등) → config 기본값 유지, 화면은 그대로 흘러갑니다 */
+    });
+  }
+
+  function scheduleSettings() {
+    if (settingsTimer) clearTimeout(settingsTimer);
+    settingsTimer = window.setTimeout(function () { settingsTimer = null; pullSettings(true); }, 200);
+  }
+
   /* ── 시작 ───────────────────────────────────────────────────────── */
 
   if (store) {
     store.init().then(function () {
       store.subscribe(scheduleRefresh);
-      return refresh();
+      if (typeof store.subscribeSettings === 'function') store.subscribeSettings(scheduleSettings);
+      // 첫 화면을 그리기 전에 설정을 한 번 읽어 MAX_RECENT/SPEED를 맞춥니다.
+      return pullSettings(false).then(function () { return refresh(); }).then(function () { settingsReady = true; });
     }).catch(function (err) {
       if (window.console) console.error(err);
       showOffline(err);

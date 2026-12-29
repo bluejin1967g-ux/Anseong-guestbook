@@ -84,6 +84,9 @@
       $('modeText').textContent = mode === 'local' ? '미리보기 모드 (로컬 저장소)'
         : (mode === 'firebase' ? '실시간 연결 · Firebase' : '실시간 연결 · Supabase');
       store.subscribe(scheduleRefresh);
+      buildSpeedButtons();
+      if (typeof store.subscribeSettings === 'function') store.subscribeSettings(function () { if (state.unlocked) loadSettings(); });
+      loadSettings();
       return load();
     }).catch(function (err) {
       if (window.console) console.error(err);
@@ -121,6 +124,181 @@
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = setTimeout(function () { refreshTimer = null; load(); }, 250);
   }
+
+  /* ── 모니터 설정 (2026-12-30)
+     - 모니터에 돌릴 최근 감상일기 수: 1~100 정수 입력 + ‘저장’ 버튼
+     - 스크롤 속도: 1~10단계 버튼 한 줄(줄이 좁으면 5개씩 두 줄), 누르면 바로 저장
+     저장 위치: Firebase 모드 RTDB settings/wall/{maxVisibleRecent, scrollSpeedStep}
+     (로컬 미리보기 모드는 이 브라우저 localStorage에만 저장 + 안내) */
+
+  var settings = { maxVisibleRecent: null, scrollSpeedStep: null };
+  var settingsReadError = '';
+  var savingMax = false;
+  var savingSpeed = false;
+  var maxRecentInput = $('maxRecentInput');
+  var maxRecentSaveBtn = $('maxRecentSave');
+  var maxRecentMsg = $('maxRecentMsg');
+  var speedStepsEl = $('speedSteps');
+  var speedMsg = $('speedMsg');
+
+  function defaultMaxRecent() {
+    var n = Number(cfg.wall && cfg.wall.maxVisibleRecent);
+    if (!isFinite(n) || n < 1) n = 50;
+    return Math.min(100, Math.floor(n));
+  }
+
+  function defaultStep() {
+    var px = Number(cfg.wall && cfg.wall.scrollSpeedPxPerSec) || 84;
+    var st = store && typeof store.stepForSpeedPx === 'function' ? store.stepForSpeedPx(px) : null;
+    return st || 5;
+  }
+
+  function currentMaxRecent() {
+    return settings.maxVisibleRecent != null ? settings.maxVisibleRecent : defaultMaxRecent();
+  }
+
+  function currentStep() {
+    return settings.scrollSpeedStep != null ? settings.scrollSpeedStep : defaultStep();
+  }
+
+  function buildSpeedButtons() {
+    if (!speedStepsEl || speedStepsEl.children.length) return;
+    for (var i = 1; i <= 10; i++) {
+      var px = store && typeof store.speedPxForStep === 'function' ? store.speedPxForStep(i) : null;
+      var b = make('button', 'speed-btn');
+      b.type = 'button';
+      b.setAttribute('data-step', String(i));
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', i + '단계' + (px ? ' · 초당 ' + px + '픽셀' : ''));
+      b.title = i + '단계' + (px ? ' · ' + px + 'px/초' : '');
+      var num = make('span', 'speed-btn-num', String(i));
+      var pxEl = make('span', 'speed-btn-px', px ? String(px) : '');
+      pxEl.setAttribute('aria-hidden', 'true');
+      b.appendChild(num);
+      b.appendChild(pxEl);
+      speedStepsEl.appendChild(b);
+    }
+  }
+
+  function renderSettings() {
+    var maxN = currentMaxRecent();
+    if ($('maxRecentNow')) $('maxRecentNow').textContent = String(maxN);
+    if (maxRecentInput && document.activeElement !== maxRecentInput) maxRecentInput.value = String(maxN);
+    var st = currentStep();
+    var px = store && typeof store.speedPxForStep === 'function' ? store.speedPxForStep(st) : null;
+    if ($('speedNow')) $('speedNow').textContent = st + '단계' + (px ? ' · ' + px + 'px/초' : '') + (settings.scrollSpeedStep == null ? ' (기본)' : '');
+    if (speedStepsEl) {
+      Array.prototype.forEach.call(speedStepsEl.querySelectorAll('.speed-btn'), function (btn) {
+        var on = Number(btn.getAttribute('data-step')) === st;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    var mode = store && store.getMode ? store.getMode() : 'local';
+    if ($('settingsLocalNote')) $('settingsLocalNote').hidden = mode !== 'local';
+    var errEl = $('settingsReadError');
+    if (errEl) { errEl.hidden = !settingsReadError; errEl.textContent = settingsReadError || ''; }
+  }
+
+  function loadSettings() {
+    if (!store || typeof store.getSettings !== 'function') { renderSettings(); return Promise.resolve(); }
+    return store.getSettings().then(function (s) {
+      settings = s || { maxVisibleRecent: null, scrollSpeedStep: null };
+      settingsReadError = '';
+      renderSettings();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      var m = (err && err.message) ? err.message : '';
+      settingsReadError = /Firebase\s+401|Permission denied/i.test(m)
+        ? '설정을 읽지 못했어요 — Firebase 규칙에 settings 경로 읽기를 허용해 주세요. (지금은 기본값으로 표시)'
+        : '설정을 읽지 못했어요. 잠시 후 다시 시도해 주세요. (지금은 기본값으로 표시)';
+      renderSettings();
+    });
+  }
+
+  function saveFailedText(err) {
+    var m = (err && err.message) ? err.message : '';
+    if (/Firebase\s+401|Permission denied/i.test(m)) return '저장하지 못했어요 — Firebase 규칙에 settings 쓰기를 허용해 주세요.';
+    if (err && err.validation) return m;
+    return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+
+  function saveMaxRecent() {
+    if (savingMax) return;
+    var raw = maxRecentInput ? maxRecentInput.value : '';
+    var s = String(raw == null ? '' : raw).trim();
+    function fail(text) {
+      maxRecentMsg.textContent = text;
+      maxRecentMsg.className = 'set-msg is-error';
+      maxRecentInput.classList.add('has-error');
+    }
+    maxRecentInput.classList.remove('has-error');
+    if (s === '') { fail('1~100 사이 숫자를 넣어 주세요.'); return; }
+    if (!/^[0-9]+$/.test(s)) { fail('숫자(정수)만 넣을 수 있어요. 예) 50'); return; }
+    var n = parseInt(s, 10);
+    if (n < 1 || n > 100) { fail('1~100 사이로 넣어 주세요. (' + n + '은(는) 범위 밖이에요)'); return; }
+    savingMax = true;
+    maxRecentSaveBtn.disabled = true;
+    maxRecentMsg.textContent = '저장 중…';
+    maxRecentMsg.className = 'set-msg';
+    store.saveSettings({ maxVisibleRecent: n }).then(function () {
+      settings.maxVisibleRecent = n;
+      settingsReadError = '';
+      maxRecentMsg.textContent = '저장했어요. 이제 모니터에 최근 ' + n + '개까지 돕니다.';
+      maxRecentMsg.className = 'set-msg is-ok';
+      toast('모니터에 돌릴 글 수를 ' + n + '개로 저장했어요.');
+      renderSettings();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      fail(saveFailedText(err));
+    }).then(function () {
+      savingMax = false;
+      maxRecentSaveBtn.disabled = false;
+    });
+  }
+
+  function setSpeedDisabled(dis) {
+    if (!speedStepsEl) return;
+    Array.prototype.forEach.call(speedStepsEl.querySelectorAll('.speed-btn'), function (b) {
+      b.disabled = !!dis;
+      b.classList.toggle('is-busy', !!dis);
+    });
+  }
+
+  function saveSpeedStep(step) {
+    if (savingSpeed) return;
+    if (!(step >= 1 && step <= 10)) return;
+    savingSpeed = true;
+    setSpeedDisabled(true);
+    speedMsg.textContent = '저장 중…';
+    speedMsg.className = 'set-msg';
+    store.saveSettings({ scrollSpeedStep: step }).then(function () {
+      settings.scrollSpeedStep = step;
+      settingsReadError = '';
+      var px = store && typeof store.speedPxForStep === 'function' ? store.speedPxForStep(step) : null;
+      speedMsg.textContent = '저장했어요. ' + step + '단계' + (px ? ' · ' + px + 'px/초' : '') + '로 바뀌었어요.';
+      speedMsg.className = 'set-msg is-ok';
+      toast('스크롤 속도를 ' + step + '단계로 바꿨어요.');
+      renderSettings();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      speedMsg.textContent = saveFailedText(err);
+      speedMsg.className = 'set-msg is-error';
+    }).then(function () {
+      savingSpeed = false;
+      setSpeedDisabled(false);
+      renderSettings();
+    });
+  }
+
+  if (maxRecentSaveBtn) maxRecentSaveBtn.addEventListener('click', saveMaxRecent);
+  if (maxRecentInput) maxRecentInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saveMaxRecent(); } });
+  if (maxRecentInput) maxRecentInput.addEventListener('input', function () { maxRecentMsg.textContent = ''; maxRecentMsg.className = 'set-msg'; maxRecentInput.classList.remove('has-error'); });
+  if (speedStepsEl) speedStepsEl.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('.speed-btn') : null;
+    if (!btn || btn.disabled) return;
+    saveSpeedStep(Number(btn.getAttribute('data-step')));
+  });
 
   /* ── 통계 · 목록 그리기 ─────────────────────────────────────────── */
 

@@ -24,7 +24,7 @@
     label: ex.label,
     museum: ex.museum,
     subtitle: ex.subtitle,
-    period: ex.period,
+    // 2026-12-30: 폰 머리말에서도 전시 기간 줄(.gb-period)을 빼기로 해 period 바인딩도 없앰.
     venues: (ex.venues || []).map(function (v) { return v.name; }).join(' · '),
     venueAddresses: (ex.venues || []).map(function (v) { return v.name + ' ' + v.address; }).join(' · ')
   };

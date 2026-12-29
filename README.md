@@ -133,10 +133,18 @@ py -m http.server 8080
       "$id": {
         ".write": "(newData.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 120 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 12 && (newData.child('mood').val() === '설렘' || newData.child('mood').val() === '감동' || newData.child('mood').val() === '여운' || newData.child('mood').val() === '평온' || newData.child('mood').val() === '위로')) || !newData.exists()"
       }
+    },
+    "settings": {
+      "wall": {
+        ".read": true,
+        ".write": "((newData.child('maxVisibleRecent').exists() && newData.child('maxVisibleRecent').isNumber() && newData.child('maxVisibleRecent').val() >= 1 && newData.child('maxVisibleRecent').val() <= 100) || !newData.child('maxVisibleRecent').exists()) && ((newData.child('scrollSpeedStep').exists() && newData.child('scrollSpeedStep').isNumber() && newData.child('scrollSpeedStep').val() >= 1 && newData.child('scrollSpeedStep').val() <= 10) || !newData.child('scrollSpeedStep').exists())"
+      }
     }
   }
 }
 ```
+
+> **2026-12-30 추가 — `settings` 노드**: 관리자 화면의 ‘모니터 설정’(돌림 글 수 1~100 · 스크롤 속도 1~10단계)을 쓰려면 위 규칙을 Firebase 콘솔 → Realtime Database → 규칙에 **다시 붙여넣고 게시**해야 합니다. 게시 전에는 `settings` 읽기·쓰기가 거부되어 모니터는 `config.js`의 기본값(`maxVisibleRecent` 50 · `scrollSpeedPxPerSec` 84)으로 돌고, 관리자 화면에는 “Firebase 규칙에 settings 경로 읽기/쓰기를 허용해 주세요” 안내가 뜹니다(로컬 저장소로 몰래 대체하지 않음).
 
 4. **데이터** 탭에서 데이터베이스 주소를 확인합니다. 예: `https://anseong-guestbook-default-rtdb.firebaseio.com` (지역을 `asia-southeast1`로 만들면 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app` 형태입니다.)
 5. `config.js`를 아래처럼 고쳐 저장(커밋)합니다. (이 저장소는 이미 아래 주소로 설정되어 있습니다.)
@@ -204,7 +212,7 @@ supabase: {
 - 화면 크기가 어떤 비율이어도 1080×1920 세로 무대가 자동으로 맞춰집니다. (가로 모니터에서 열어도 세로 비율 그대로 가운데 미리보기로 보입니다.)
 - PC 절전 모드·화면 꺼짐을 끄고, 브라우저를 켜면 `display.html`이 바로 열리도록 시작 페이지로 설정해 두세요.
 - **현장에 와이파이가 없어도** 관람객은 각자 휴대폰 LTE/5G로 QR 페이지에 접속합니다. 모니터 PC만 인터넷(유선·핫스팟 등)에 연결되어 있으면 됩니다.
-- 꼬리말 바로 위에 따뜻한 한 줄 **"여러분의 한 줄이 이 전시의 이야기가 됩니다"** 가 항상 고정으로 보이고, 카드 뒤에는 각 글의 마음(느낌) 색 은은한 글로우가 번집니다. 스크롤 벽은 위·아래 페이드 없이 경계에서 딱 잘리는 하드 엣지이고, 벽 바로 아래에는 2px 얇은 구분선이 한 줄 있습니다. 화면 위에는 제목·부제("문화도시 안성 아카이빙 특별전")·구역만 보이고 전시 기간 줄은 표시하지 않으며, 부제 바로 오른쪽에는 문화도시 안성 공식 BI 로고가 흰 둥근 칩 안에 나란히 있습니다. 모두 `display.html`에 있어 회전판에도 자동 반영됩니다.
+- 꼬리말 바로 위에 따뜻한 한 줄 **"여러분의 한 줄이 이 전시의 이야기가 됩니다"** 가 항상 고정으로 보이고, 카드 뒤에는 각 글의 마음(느낌) 색 은은한 글로우가 번집니다. 스크롤 벽은 위쪽 64px만 부드러운 페이드이고 아래는 경계에서 딱 잘리는 하드 엣지이며, 벽 바로 아래에는 2px 얇은 구분선이 한 줄 있습니다. 화면 위에는 제목·부제("문화도시 안성 아카이빙 특별전")·구역만 보이고 전시 기간 줄은 표시하지 않으며, 부제 바로 오른쪽에는 문화도시 안성 공식 BI 로고가 흰 둥근 칩 안에 나란히 있습니다. 지금 가장 많은 마음(1등) 카드의 마음 배지 꼭대기에는 **금관**, 그다음으로 많은 마음(2등)에는 **은관**이 얹히고(동률이면 동률 마음 모두), 푸터 카운트 알약 바로 오른쪽에 작은 글씨로 **"지금 가장 많은 마음 · 감동"** 한 줄이 붙습니다. 맨 아래 실시간 연결·키 안내 줄은 없고, 인터넷이 끊겼을 때만 '인터넷 연결 끊김' 경고가 뜹니다. 모두 `display.html`에 있어 회전판에도 자동 반영됩니다.
 
 ### 3-6. 세로로 세운 스마트 TV용 회전판 (`display-rotated.html`)
 
@@ -215,7 +223,7 @@ supabase: {
 - 내용·디자인은 `display.html`과 똑같고, 1080×1920 세로 화면을 가로 출력 위에서 **90° 돌려** TV 화면에 꼭 맞춥니다. (창 크기가 어떻든 `s = min(너비/1920, 높이/1080)`로 자동 맞춤, 남는 여백은 같은 보라색 `#241a55`)
 - **기본 `cw`** = 내용이 시계 방향으로 90° 누워 있음 → TV의 **오른쪽 가장자리가 위로** 가게 세우면(화면 앞에서 볼 때 반시계 방향으로 90° 돌려 세우면) 바르게 보입니다.
 - 반대로 TV의 **왼쪽 가장자리가 위로** 가게 세웠으면 **`R` 키 한 번**(또는 `?rot=ccw`, 리모컨만 있으면 **<https://is.gd/anseongtv2b>** 로 열기) → `ccw`. 다시 `R`을 누르면 `cw`로 돌아오고, 고른 방향은 주소에 남아 새로고침해도 유지됩니다.
-- `Space`/화면 클릭 = 일시정지, `F` = 전체 화면, `R` = 회전 방향 — 화면을 눌러 포커스가 안쪽에 있어도 똑같이 동작합니다. 맨 아래 안내 문구에 `R 회전 방향 (cw)`이 표시됩니다.
+- `Space`/화면 클릭 = 일시정지, `F` = 전체 화면, `R` = 회전 방향 — 화면을 눌러 포커스가 안쪽에 있어도 똑같이 동작합니다. (2026-12-30부터 맨 아래 모드·키 안내 줄과 `R 회전 방향 (cw)` 표시는 없앴습니다. 키 동작은 그대로이고, 연결이 끊겼을 때만 '인터넷 연결 끊김' 경고가 뜹니다.)
 
 ---
 
@@ -303,12 +311,12 @@ supabase: {
 | 카드가 안 흐르고 멈춰 있음 | 화면을 클릭했거나 `Space`가 눌린 상태입니다(일시정지 안내가 아래에 표시). 한 번 더 클릭하거나 `Space` |
 | 모니터 화면이 가운데 세로 띠로 작게 보임 | 가로 모니터에서 미리보기 중입니다. 세로 방향 모니터로 바꾸거나 `F` 전체화면을 쓰세요. 세로 비율 그대로 꽉 차게 보입니다. |
 | TV를 세워 놓았는데 글씨가 옆으로 누워 보임 | TV를 세운 방향이 페이지의 회전 방향과 반대입니다. `R` 키를 한 번 누르거나, 리모컨으로는 **<https://is.gd/anseongtv2b>** 를 열세요(`?rot=ccw` 전용 짧은 주소). 기본은 **<https://is.gd/anseongtv2>** (`cw`). |
-| 흐르는 속도·최근 글 개수·새 글 강조 시간 바꾸기 | `config.js`의 `wall.scrollSpeedPxPerSec` (현재 84px/초), `wall.maxVisibleRecent`, `wall.newEntryHighlightMs` |
+| 흐르는 속도·최근 글 개수 바꾸기 (전시 중에도) | **관리자 화면 → 모니터 설정**에서 바로: 돌림 글 수(1~100 정수 입력 + 저장) · 스크롤 속도(1~10단계 버튼, 1단계 30 · 2단계 44 · 3단계 57 · 4단계 71 · **5단계 84** · 6단계 98 · 7단계 111 · 8단계 125 · 9단계 138 · 10단계 150px/초). 저장 즉시 켜져 있는 모니터에 반영되고, 설정이 없으면 `config.js`의 `wall.maxVisibleRecent`(50) · `wall.scrollSpeedPxPerSec`(84px/초)을 씁니다. `wall.newEntryHighlightMs`는 `config.js` |
 | 글자 수·느낌·문구 규칙 바꾸기 | `config.js`의 `entry` (최대 글자 수, 닉네임 길이, 느낌 색, 금칙어) |
 | 관리자 PIN 바꾸기 | `config.js`의 `admin.pin` |
 | 샘플 글이 마음에 안 듦 | 관리자 화면에서 하나씩 삭제하거나 **전체 삭제** 후 실제 방문객 글로 시작 |
 | 전체 삭제를 눌렀는데 지워지지 않음 | 실수 방지를 위한 두 번 확인입니다. ① 확인창에서 확인 ② 다음 입력창에 `삭제`라고 정확히 입력해야 지워지며, 취소하거나 다른 글자를 넣으면 아무것도 지워지지 않습니다 |
-| 로컬 데이터를 완전히 초기화 | 관리자 → 전체 삭제, 또는 브라우저 개발자도구 → Application → Local Storage → `anseong-guestbook:v1:entries` 삭제 |
+| 로컬 데이터를 완전히 초기화 | 관리자 → 전체 삭제, 또는 브라우저 개발자도구 → Application → Local Storage → `anseong-guestbook:v1:entries` 삭제 (모니터 설정은 `anseong-guestbook:v1:settings`) |
 | 오늘 남긴 글 수가 실제와 다름 | ‘오늘’은 관리자 화면을 연 기기의 날짜 기준(자정 지나면 초기화)입니다 |
 
 ---
@@ -321,8 +329,24 @@ supabase: {
 { id: 'g...', text: '한 줄 감상', mood: '설렘|감동|여운|평온|위로', nickname: '익명', hidden: false, createdAt: '2027-01-09T03:00:00.000Z' }
 ```
 
-- 화면에는 **숨김 아닌 글**만 보이고, 최신순으로 정렬해 `wall.maxVisibleRecent`개(기본 30개)까지가 모니터를 돕니다. 숨긴 글과 31번째 이후 글은 삭제되지 않고 보관만 됩니다(관리자 목록·CSV 포함).
-- 모니터는 최근 글 목록을 이어 붙여 끊김 없는 고리를 만들고 `requestAnimationFrame`으로 위로 흐르게 합니다. (속도 `config.js`의 `wall.scrollSpeedPxPerSec`, 현재 **84px/초** — 2026-12-29에 42→84로 2배 상향) 새 글이 도착하면 맨 위로 되감아 1.5초 동안 멈춰 새 카드를 읽게 한 뒤 다시 흐르고, 12초 동안 새 카드를 강조 표시합니다.
+- 화면에는 **숨김 아닌 글**만 보이고, 최신순으로 정렬해 `wall.maxVisibleRecent`개(기본 50개)까지가 모니터를 돕니다. 숨긴 글과 51번째 이후 글은 삭제되지 않고 보관만 됩니다(관리자 목록·CSV 포함).
+- 모니터는 최근 글 목록을 이어 붙여 끊김 없는 고리를 만들고 `requestAnimationFrame`으로 위로 흐르게 합니다. (기본 속도 `config.js`의 `wall.scrollSpeedPxPerSec` = **84px/초** — 2026-12-29에 42→84로 2배 상향, 2026-12-30부터 관리자 설정 1~10단계로 바꿀 수 있음. `dt` 기반이라 30Hz TV에서도 같은 속도) 새 글이 도착하면 맨 위로 되감아 1.5초 동안 멈춰 새 카드를 읽게 한 뒤 다시 흐르고, 12초 동안 새 카드를 강조 표시합니다.
+
+### 모니터 설정 데이터 (`settings/wall`)
+
+```js
+// Firebase RTDB: settings/wall
+{ maxVisibleRecent: 50, scrollSpeedStep: 5 }   // 둘 다 선택 — 없으면 config 기본값
+```
+
+| 키 | 범위 | 의미 |
+|---|---|---|
+| `maxVisibleRecent` | 1~100 정수 | 모니터에 돌릴 최근 감상일기 수. 바뀌면 모니터가 목록을 다시 잘라 다시 붙이고(rebuild) **스크롤 위치는 유지**, 총 개수·왕관 집계는 전체(숨김 제외) 기준 그대로 |
+| `scrollSpeedStep` | 1~10 정수 | 스크롤 속도 단계. 표 `[30, 44, 57, 71, 84, 98, 111, 125, 138, 150]` px/초로 환산(1단계 30 ~ 10단계 150 선형, 5단계 = 84px/초). 바뀌면 재구축 없이 속도 값만 바뀜 |
+
+- 모니터(`display.js`)는 시작 시·실시간 구독(`store.subscribeSettings` — RTDB EventSource + 12초 안전망)으로 이 값을 읽어 적용합니다. 1~100 / 1~10 밖의 값은 무시하고 기본값을 씁니다.
+- 관리자 화면은 설정을 RTDB `settings/wall`에 저장합니다. **로컬(미리보기) 모드**에서는 이 브라우저의 localStorage에만 저장되고 “이 브라우저에서만 바뀐다”는 안내가 화면에 표시됩니다(Supabase 모드는 설정 저장 미지원).
+- 빠른 속도는 흐름이 어지럽거나 TV 브라우저가 버벅일 수 있어 기본 5단계(84px/초)를 권합니다.
 
 ### 모드별 저장 방식 (`store.js`)
 
@@ -348,11 +372,15 @@ supabase: {
 | 느낌 버튼 밑면(어두운 톤) | 느낌 색을 HSL로 밝기 ×0.72, 채도 ×0.65 (예: 설렘 `#ffaacd` → `#db578d`) | 방문자 느낌 버튼 입체 그림자 (`--mood-deep`, index.js가 계산) |
 | 모니터 카드 마음 배지 | `display.css`의 `.d-card .mood-pill` — 96px 완전 원형, `--mood` 색 채움, `#261e50` 글씨, Pretendard Bold 40px (카드 왼쪽에 두고, 오른쪽 한 열에 닉네임 위·감상 글 아래) | 모니터 카드만 (폰 완료 화면의 `.mood-pill`은 `theme.css` 그대로) |
 | 모니터 카드 배치·높이 | `display.css`의 `.d-card` — 좌우 배치(배지 96px + 26px 간격 + `flex:1` 글 열), 패딩 상하 30px·좌우 40px, 카드 간격·사이클 아래 여백 28px(위쪽 테이프 조각이 앞 카드와 겹치지 않는 값). 카드 높이는 고정하지 않고 내용만큼 자동(짧은 글 1줄 약 176px, 2줄 약 237px, 3줄 약 299px). 글씨 44px·줄간격 1.4, 닉네임 32px 유지 | 모니터 화면(회전판 포함 — `display.html` iframe이라 자동 반영) |
+| 방문자(폰) 머리말 | `index.html`의 `.gb-subrow` — 부제 칩 `문화도시 안성 아카이빙 특별전` + 오른쪽 문화도시 안성 BI 로고 칩 `.gb-bi`(흰 알약 칩 패딩 3px 8px·그림자, 로고 높이 26px·비율 2185:527 유지, 폰 폭 390px·360px에서 한 줄에 들어가고 좁으면 로고만 다음 줄 중앙). 2026-12-30 대표님 요청으로 전시 기간 줄(`.gb-period`) 삭제·`index.js`의 `period` 바인딩 제거, 빈 자리는 아래 내용을 끌어올려 채움(부제 줄→갤러리명 3px, 갤러리명→소개글 5px) | 방문자 화면(폰) |
 | 모니터 꼬리말 갤러리 이름 | `display.css`의 `.d-venues-names` — Pretendard Bold 700, 33px, `#fff` (아래 주소 `small`은 그대로) | 모니터 화면 |
 | 모니터 머리말 | 제목(2줄) · 부제 `문화도시 안성 아카이빙 특별전` + 오른쪽 문화도시 안성 BI 로고 칩(`.d-bi`, 흰 알약 칩 패딩 8px 16px·로고 높이 40px·비율 유지, `.d-subrow` 안에서 부제 p와 형제라 `data-bind="subtitle"` 갱신에도 남음) · 구역(`d-sections`). 전시 기간 줄(`.d-period`)은 `display.html`에서 제거(2026-12-30 대표님 요청), `display.js`의 `period` 바인딩도 제거. 부제 줄 아래 여백 14px | 모니터 화면(회전판 포함) |
-| 모니터 벽 경계(하드 엣지) | `display.css`의 `.d-wall` — `-webkit-mask-image`/`mask-image` 페이드 마스크 제거, `overflow: hidden`만으로 위(제목 아래)·아래 경계에서 카드와 글로우가 딱 잘림. 벽 바로 아래 0px에 2px 구분선 `.d-edge`(밝은 반투명 `rgba(255,255,255,.22)`, 벽과 같은 폭, 아래 14px 여백 후 꼬리말 문구) | 모니터 화면(회전판 포함) |
-| 모니터 하단 한 줄 문구 | `display.html`의 `.d-tagline` — "여러분의 한 줄이 이 전시의 이야기가 됩니다" · Pretendard Bold 700, 32px, 자간 .06em, 따뜻한 크림색 `#ffe4b8`, 양옆 56px 얇은 선. 벽 구분선 아래·꼬리말 테두리 위에 한 줄 고정(기존 알약·주소·keyHint 배치는 그대로) | 모니터 화면(회전판 포함) |
-| 모니터 카드 마음 글로우 | `display.css`의 `.d-card` box-shadow — `display.js`가 마음 색을 rgba로 `--mood-glow`(α 0.24)·`--mood-glow-soft`(α 0.10)에 넣고 `0 0 24px 2px` + `0 0 52px 8px` 두 겹으로 번지게 함. 2026-12-30 "약간 강하다" 피드백으로 절반 수준으로 낮춤(이전 α 0.42/0.20 · `0 0 26px 4px` + `0 0 60px 14px`). 기존 어두운 그림자·inset 하이라이트 유지, `is-new` 반짝임 `glowCard`에도 같은 글로우 유지. `color-mix()` 없이 rgba만 사용, 스크롤 레이어 위 정적 합성이라 성능 영향 없음(42장 DOM 60fps 유지) | 모니터 화면(회전판 포함) |
+| 모니터 벽 경계(상단 페이드 + 하단 하드 엣지) | `display.css`의 `.d-wall` — 2026-12-30 대표님 요청으로 **상단만** 부드러운 페이드(`-webkit-mask-image`/`mask-image: linear-gradient(to bottom, transparent 0, #000 64px, #000 100%)`, 벽 폭 기준이라 좌우 여백으로 안 번짐, 카드 글로우도 함께 자연스럽게 녹아듦) + `overflow: hidden`. 하단은 마스크 끝까지 `#000`(불투명)이라 그대로 하드 엣지로 딱 잘리고, 벽 바로 아래 0px에 2px 구분선 `.d-edge`(밝은 반투명 `rgba(255,255,255,.22)`, 벽과 같은 폭, 아래 12px 여백 후 문구). `TOP_INSET` 84px이라 새 카드는 페이드 구역(64px) 밑에서 완전히 보임. 벽 높이 1297.6px(모드 줄 제거·하단 여백 축소로 이전 1255.6px에서 +42.0px) | 모니터 화면(회전판 포함) |
+| 모니터 하단 한 줄 문구 | `display.html`의 `.d-tagline` — "여러분의 한 줄이 이 전시의 이야기가 됩니다" · Pretendard Bold 700, 32px, 자간 .06em, 따뜻한 크림색 `#ffe4b8`, 양옆 56px 얇은 선. 벽 구분선 아래·꼬리말 테두리 위에 한 줄 고정 | 모니터 화면(회전판 포함) |
+| 모니터 1·2등 왕관 | `display.js`가 보이는(숨김 아닌) 감상일기만 집계 — 1등 마음(최다, 동률이면 모두) 카드의 `.mood-pill` 꼭대기에 금관(`.mood-crown.is-gold`, 36×28.8px, `#ffd24a` 계열, 배지 위로 52% 걸침), 2등 마음(그다음 최다, 동률이면 모두 · 2등 집계 0이면 없음)에 은관(`.mood-crown.is-silver`, 29×23.2px, `#dfe4ee`/`#c3ccda` 계열, 48% 걸침). 인라인 SVG(이모지 의존 없음), `role="img"`·`aria-label`(1위/2위), 글 0개면 숨김. 새 글·숨김·삭제 시 라이브 갱신 | 모니터 화면(회전판 포함) |
+| 모니터 하단 리더 한 줄 | `display.html`의 `#moodLeader`(`.d-leader`, 푸터 왼쪽 묶음 `.d-foot-left`에서 카운트 알약 바로 오른쪽) — "지금 가장 많은 마음" / "· 감동"(동률이면 ` · 설렘`처럼 이어 씀, 1등만) 22px Pretendard Bold, 앞머리 `--lavender`, 마음 이름 `#ffe4b8`. 좁으면 줄바꿈, 갤러리 정보와 겹치지 않음. 1등이 없으면 `hidden` | 모니터 화면(회전판 포함) |
+| 모니터 카드 마음 글로우 | `display.css`의 `.d-card` box-shadow — `display.js`가 마음 색을 rgba로 `--mood-glow`(α 0.36)에 넣고 **한 겹** `0 0 18px 1px`로 번지게 함(2026-12-30 TV 스크롤 끊김 대응: 큰 52px 번짐 레이어 제거, 한 겹만 남겨 α 0.24 → 0.36 — 경계 2px 밝기는 이전과 같고 멀어질수록 더 빨리 잦아들어 전체 번짐은 이전보다 작거나 같음). 기존 어두운 그림자(`0 16px 36px`)·inset 하이라이트 유지. `is-new` 반짝임은 box-shadow 애니메이션(`glowCard`) 대신 `::after` 링의 opacity 애니메이션(`ringPulse`) — 합성 친화. 카드·트랙에 `backface-visibility:hidden`, 카드에 filter/mask 없음. `color-mix()` 없이 rgba만 사용 | 모니터 화면(회전판 포함) |
+| 모니터 맨 아래 모드 줄 | `display.css`의 `.d-mode` — 평상시 완전히 숨김(`display:none`, 내용 비움). 연결이 끊겼을 때만 `is-offline`으로 '인터넷 연결 끊김' 경고 표시(키 안내 꼬리 없음), 그때만 `.stage.is-offline`이 아래 여백 30px 확보. 헤더 LIVE 점 유지 | 모니터 화면(회전판 포함) |
 
 ---
 

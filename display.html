@@ -46,7 +46,7 @@
         </div>
 
         <div class="d-arrival" id="arrivalBadge" hidden>새 감상일기가 도착했어요!</div>
-        <div class="d-paused" id="pausedBadge" hidden>일시정지 중 · 화면을 누르거나 Space를 누르면 다시 흘러요</div>
+        <div class="d-paused" id="pausedBadge" hidden>일시정지 중 · 화면을 누르면 다시 흘러요</div>
       </section>
 
       <div class="d-edge" aria-hidden="true"></div>
@@ -54,7 +54,10 @@
       <p class="d-tagline" id="tagline">여러분의 한 줄이 이 전시의 이야기가 됩니다</p>
 
       <footer class="d-foot">
-        <div class="d-count"><span>지금까지</span><strong id="totalCount">0</strong><span>개의 감상일기</span></div>
+        <div class="d-foot-left">
+          <div class="d-count"><span>지금까지</span><strong id="totalCount">0</strong><span>개의 감상일기</span></div>
+          <p class="d-leader" id="moodLeader" hidden></p>
+        </div>
         <div class="d-venues">
           <div class="d-venues-names" data-bind="venues">결갤러리 · 시옷갤러리</div>
           <small data-bind="venueAddresses">결갤러리 경기 안성시 강변로 88 · 시옷갤러리 안성 공도읍 공도3로 9-4</small>

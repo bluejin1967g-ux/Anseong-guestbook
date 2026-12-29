@@ -13,7 +13,9 @@
  *      가운데 놓고, 바깥 여백은 무대와 같은 색(#241a55)으로 채웁니다. 창 크기가 바뀌면 다시 계산.
  *   3) 키  Space(일시정지) · F(전체화면) · R(회전 방향) — iframe 바깥(부모)에 포커스가 있어도,
  *      iframe 안(화면 클릭 뒤)에 포커스가 있어도 똑같이 동작하게 양쪽에서 받아 넘깁니다.
- *   4) 맨 아래 모드 문구에 '· R 회전 방향 (cw)' 안내를 덧붙입니다.
+ *   4) 2026-12-30: 맨 아래 모드 안내 줄이 없어져 'R 회전 방향 (cw)' 덧붙이기도 없앴습니다.
+ *      (연결이 끊겼을 때만 뜨는 '인터넷 연결 끊김' 경고는 iframe display.js가 그대로 표시)
+ *      키 동작 Space(일시정지) · F(전체화면) · R(회전 방향)은 그대로입니다.
  *
  * ES5 문법만 사용합니다. (구형 Android TV 브라우저 호환)
  */
@@ -28,8 +30,6 @@
   var block = document.getElementById('rotBlock');
   var frame = document.getElementById('rotFrame');
   var direction = 'cw';
-  var badgeObserver = null;
-  var badgeTimer = null;
 
   /* ── 회전 방향 (?rot=ccw) ─────────────────────────────────────── */
 
@@ -81,7 +81,6 @@
     direction = (direction === 'cw') ? 'ccw' : 'cw';
     fit();
     writeRotParam();
-    patchBadge();
   }
 
   /* ── 전체 화면 (F) ────────────────────────────────────────────── */
@@ -176,19 +175,6 @@
     } catch (e) { return null; }
   }
 
-  // display.html 의 맨 아래 문구(modeBadge)에 ' · R 회전 방향 (cw)' 를 덧붙인다.
-  // display.js 가 LIVE/연결 오류/모드 변경으로 문구를 다시 써도 따라 붙는다.
-  function patchBadge() {
-    var cd = getFrameDoc();
-    if (!cd) return;
-    var badge = cd.getElementById('modeBadge');
-    if (!badge) return;
-    var raw = badge.textContent || '';
-    var base = raw.replace(/\s*·\s*R 회전 방향\s*(\([^)]*\))?/g, '').replace(/\s+$/, '');
-    var want = base + (base ? ' · ' : '') + 'R 회전 방향 (' + direction + ')';
-    if (raw !== want) badge.textContent = want;
-  }
-
   function installFrameHooks() {
     var cw = null;
     var cd = getFrameDoc();
@@ -201,19 +187,6 @@
         cw.__rotHooksInstalled = true;
       }
     } catch (e2) {}
-
-    if (badgeObserver) { try { badgeObserver.disconnect(); } catch (e3) {} badgeObserver = null; }
-    if (badgeTimer) { window.clearInterval(badgeTimer); badgeTimer = null; }
-
-    patchBadge();
-    var badge = cd.getElementById('modeBadge');
-    if (badge && typeof MutationObserver !== 'undefined') {
-      try {
-        badgeObserver = new MutationObserver(function () { patchBadge(); });
-        badgeObserver.observe(badge, { childList: true, characterData: true, subtree: true });
-      } catch (e4) { badgeObserver = null; }
-    }
-    if (!badgeObserver) badgeTimer = window.setInterval(patchBadge, 500);
   }
 
   frame.addEventListener('load', installFrameHooks);
