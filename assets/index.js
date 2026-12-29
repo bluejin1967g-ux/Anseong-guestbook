@@ -45,6 +45,7 @@
   /* ── 요소 ───────────────────────────────────────────────────────── */
 
   var form = $('entryForm');
+  var moodField = $('moodField');
   var moodGrid = $('moodGrid');
   var textarea = $('entryText');
   var textBox = textarea ? textarea.closest('.text-box') : null;
@@ -166,6 +167,8 @@
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
     });
+    /* 안내 문구: 선택 전 "👇 마음을 눌러 주세요" → 선택 후 "✓ 좋아요, 그 마음이에요" */
+    if (moodField) moodField.classList.toggle('is-picked', !!key);
     hideError();
   }
 

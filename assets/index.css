@@ -4,10 +4,16 @@
 
 html { scroll-behavior: smooth; }
 
+/* 화면 전체 높이를 채우는 세로 flex — 콘텐츠(.guestbook)는 margin:auto로 세로 가운데에 놓습니다.
+   (flex + margin:auto 방식은 내용이 화면보다 길어질 때 윗부분이 잘리지 않고 자연스럽게 스크롤됩니다.)
+   min-height는 100dvh — iOS Safari의 주소창·하단 바가 접히거나 펼쳐질 때의 '지금 보이는 높이'를 따르므로,
+   바가 접혀 보이는 영역이 커지면 콘텐츠도 그 영역의 세로 가운데로 옵니다. dvh를 모르는 브라우저는 100vh. */
 body.page-guestbook {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 0 0 env(safe-area-inset-bottom);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 /* 포스터 왼쪽 위에서 흘러내리는 흰 리본 장식 */
@@ -31,8 +37,8 @@ body.page-guestbook {
   z-index: 2;
   width: 100%;
   max-width: 540px;
-  margin: 0 auto;
-  padding: 14px 20px 12px;
+  margin: auto;               /* 가로·세로 가운데 (자리가 모자라면 0으로 풀려 위에서부터 스크롤) */
+  padding: max(10px, env(safe-area-inset-top)) 20px 12px;
 }
 
 /* ── 머리말 ─────────────────────────────────────────────────────────── */
@@ -59,7 +65,7 @@ body.page-guestbook {
 
 /* 메인 문구: 포스터 키비주얼에서 그대로 뽑은 제목 이미지 (2줄 배치 · 투명 PNG) */
 .gb-title {
-  margin: 8px 0 8px;
+  margin: 4px 0 4px;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: 30px;
@@ -73,6 +79,7 @@ body.page-guestbook {
   width: 100%;
   max-width: 350px;
   height: auto;
+  margin: 0 auto;             /* 넓은 화면에서도 제목이 가운데에 오도록 */
 }
 
 .gb-subtitle {
@@ -89,7 +96,7 @@ body.page-guestbook {
 }
 
 .gb-period {
-  margin-top: 6px;
+  margin-top: 3px;
   font-size: 18px;
   font-weight: 800;
   line-height: 1.3;
@@ -106,7 +113,7 @@ body.page-guestbook {
 }
 
 .gb-intro {
-  margin-top: 8px;
+  margin-top: 5px;
   font-size: 13.5px;
   line-height: 1.45;
   letter-spacing: -.01em;
@@ -133,8 +140,8 @@ body.page-guestbook {
 .gb-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .gb-form[hidden] { display: none; }
@@ -153,7 +160,69 @@ body.page-guestbook {
   color: #fff;
 }
 
-.mood-field > .field-label { text-wrap: balance; }
+.mood-field > .field-label { text-wrap: balance; margin-bottom: 4px; }
+
+/* 마음 버튼 안내 — "👇 마음을 눌러 주세요"
+   버튼 줄 바로 위에 놓이는 노란 알약 모양 안내. 손가락이 살짝 위아래로 움직이고 알약 테두리가
+   은은하게 숨쉽니다. 마음을 하나 고르면 초록빛 확인("✓ 좋아요, 그 마음이에요")으로 바뀝니다. */
+.mood-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  min-width: 224px;
+  min-height: 30px;
+  margin: 0 auto 6px;
+  padding: 3px 16px 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe4a0 0%, #ffd082 100%);
+  color: #261e50;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #c98f2e, 0 5px 10px rgba(10, 5, 40, .28);
+  animation: moodHintPulse 1.9s ease-in-out infinite;
+}
+
+.mood-hint-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.mood-hint-finger {
+  display: inline-block;
+  font-size: 19px;
+  line-height: 1;
+  animation: moodHintBob 1.05s ease-in-out infinite alternate;
+}
+
+.mood-hint-check {
+  display: none;
+  width: 17px;
+  height: 17px;
+}
+
+.mood-hint-after { display: none; }
+
+/* 마음 선택 후: 확인 안내로 전환 */
+.mood-field.is-picked .mood-hint {
+  background: linear-gradient(180deg, #c4efd3 0%, #a7e0be 100%);
+  box-shadow: 0 3px 0 #6fae88, 0 5px 10px rgba(10, 5, 40, .24);
+  animation: none;
+}
+
+.mood-field.is-picked .mood-hint-finger { display: none; }
+.mood-field.is-picked .mood-hint-check { display: block; }
+.mood-field.is-picked .mood-hint-before { display: none; }
+.mood-field.is-picked .mood-hint-after { display: inline; }
 
 .field-label span {
   font-size: 12.5px;
@@ -395,7 +464,7 @@ body.page-guestbook {
 .submit-wrap {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   margin-top: 0;
 }
 
@@ -533,7 +602,7 @@ body.page-guestbook {
 /* ── 꼬리말 ─────────────────────────────────────────────────────────── */
 
 .gb-foot {
-  margin-top: 12px;
+  margin-top: 8px;
   text-align: center;
   font-size: 12px;
   line-height: 1.45;
@@ -553,6 +622,16 @@ body.page-guestbook {
   0% { opacity: 0; transform: scale(.5); }
   70% { transform: scale(1.08); }
   100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes moodHintBob {
+  from { transform: translateY(-2px); }
+  to { transform: translateY(2px); }
+}
+
+@keyframes moodHintPulse {
+  0%, 100% { box-shadow: 0 3px 0 #c98f2e, 0 5px 10px rgba(10, 5, 40, .28), 0 0 0 0 rgba(255, 208, 130, 0); }
+  50% { box-shadow: 0 3px 0 #c98f2e, 0 5px 10px rgba(10, 5, 40, .28), 0 0 0 5px rgba(255, 208, 130, .30); }
 }
 
 /* ── 작은 화면 / 큰 화면 보정 ───────────────────────────────────────── */
@@ -581,11 +660,12 @@ body.page-guestbook {
 }
 
 @media (min-width: 480px) {
-  .guestbook { padding-top: 24px; }
+  .guestbook { padding-top: max(24px, env(safe-area-inset-top)); }
   .gb-title-img { max-width: 400px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
+  .mood-hint, .mood-hint-finger { animation: none !important; }
 }

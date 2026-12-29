@@ -37,8 +37,16 @@
     <p class="gb-connect-error" id="connectError" role="alert" hidden></p>
 
     <form id="entryForm" class="gb-form" novalidate>
-      <fieldset class="mood-field">
+      <fieldset class="mood-field" id="moodField">
         <legend class="field-label">오늘 마주한 안성의 공예, 어떤 마음으로 남았나요?</legend>
+        <p class="mood-hint" id="moodHint">
+          <span class="mood-hint-icon" aria-hidden="true">
+            <span class="mood-hint-finger">👇</span>
+            <svg class="mood-hint-check" viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.4 4.4L19 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="mood-hint-label mood-hint-before">마음을 눌러 주세요</span>
+          <span class="mood-hint-label mood-hint-after">좋아요, 그 마음이에요</span>
+        </p>
         <div class="mood-grid" id="moodGrid" role="radiogroup" aria-label="느낌 선택"></div>
       </fieldset>
 
