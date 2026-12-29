@@ -122,20 +122,47 @@ body.page-display {
 
 .d-title span { display: block; white-space: nowrap; }
 
+/* 2026-12-30: 전시 기간 줄(.d-period)은 모니터 화면에서 뺐습니다(제목·부제·구역만).
+   부제 줄에는 문화도시 안성 공식 BI 로고를 오른쪽에 나란히 둡니다(.d-subrow > .d-subtitle + .d-bi).
+   로고는 원본 색(초록·파랑·분홍·주황·청록·회색 글자)을 그대로 쓰기 위해 흰 둥근 칩 안에 넣고,
+   부제 글자 높이(30px)에 맞춰 로고 높이 40px(원본 비율 2185:527 유지, 비율 왜곡 없음)로 작게 둡니다.
+   부제 p는 data-bind="subtitle" 그대로이고 로고 칩은 형제라 텍스트가 갱신돼도 사라지지 않습니다. */
+.d-subrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+
 .d-subtitle {
-  margin-bottom: 10px;
+  margin: 0;
+  min-width: 0;
   font-size: 30px;
   font-weight: 800;
   letter-spacing: .04em;
+  line-height: 1.25;
   color: var(--lavender);
 }
 
-.d-period {
-  margin-bottom: 14px;
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: .02em;
-  color: var(--sky);
+.d-bi {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff;
+  line-height: 0;
+  box-shadow: 0 6px 16px rgba(8, 4, 36, .25), 0 0 0 2px rgba(255, 255, 255, .14);
+}
+
+.d-bi img {
+  display: block;
+  height: 40px;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
 }
 
 .d-sections {
@@ -196,14 +223,16 @@ body.page-display {
 
 /* ── 흘러 올라가는 감상일기 벽 ─────────────────────────────────────── */
 
+/* 2026-12-30: 상·하 페이드 마스크(-webkit-mask-image / mask-image) 제거.
+   스크롤 벽은 위(제목 아래)·아래(꼬리말 문구 위) 경계에서 딱 잘리는 하드 엣지이고,
+   아래 경계 바로 밑에 2px 구분선(.d-edge)을 한 줄 둡니다. overflow:hidden 이라 카드와
+   마음 색 글로우는 벽 패딩 박스 밖(구분선 아래 문구 영역)으로 새지 않습니다. */
 .d-wall {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   cursor: pointer;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 58px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 44px, #000 calc(100% - 58px), transparent 100%);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -232,17 +261,18 @@ body.page-display {
   align-items: flex-start;
   gap: 26px;
   padding: 30px 40px;
-  /* 2026-12-30: 마음 색 은은한 글로우.
+  /* 2026-12-30: 마음 색 은은한 글로우 — "약간 강하긴 하다" 피드백으로 절반 수준으로 낮춤.
+     (α 0.42 → 0.24, 0.20 → 0.10 · 번짐 26px/4px → 24px/2px, 60px/14px → 52px/8px)
      카드 테두리(--mood)와 같은 색을 --mood-glow / --mood-glow-soft(JS에서 rgba로 넣음)로 받아
-     box-shadow 바깥쪽에 부드럽게 퍼뜨립니다.
+     box-shadow 바깥쪽에 부드럽게 퍼뜨립니다. 지나치게 없애지 않고 마음 색이 은은히 보이는 수준.
      - ::after + filter:blur + z-index:-1 대신 box-shadow를 쓴 이유: 새 글 is-new 카드의
        popCard/glowCard 애니메이션이 transform을 쓰며 스태킹 컨텍스트를 만들기 때문에
        z-index:-1 글로우가 카드 배경 위로 떠오르는 문제가 없고, 스크롤 트랙(will-change:transform)
        합성 레이어 위에서 정적으로 그려져 매 프레임 다시 칠하지 않습니다.
      - color-mix() 등 최신 문법 없이 rgba 문자열만 사용(구형 TV Chromium 안전). */
   box-shadow:
-    0 0 26px 4px var(--mood-glow, rgba(188, 165, 255, .42)),
-    0 0 60px 14px var(--mood-glow-soft, rgba(188, 165, 255, .20)),
+    0 0 24px 2px var(--mood-glow, rgba(188, 165, 255, .24)),
+    0 0 52px 8px var(--mood-glow-soft, rgba(188, 165, 255, .10)),
     0 16px 36px rgba(14, 8, 48, .38),
     inset 0 1px 0 rgba(255, 255, 255, .9);
 }
@@ -311,15 +341,15 @@ body.page-display {
 @keyframes glowCard {
   0%, 100% {
     box-shadow:
-      0 0 26px 4px var(--mood-glow, rgba(188, 165, 255, .42)),
-      0 0 60px 14px var(--mood-glow-soft, rgba(188, 165, 255, .20)),
+      0 0 24px 2px var(--mood-glow, rgba(188, 165, 255, .24)),
+      0 0 52px 8px var(--mood-glow-soft, rgba(188, 165, 255, .10)),
       0 16px 36px rgba(14, 8, 48, .38),
       0 0 0 0 rgba(125, 204, 245, 0);
   }
   50% {
     box-shadow:
-      0 0 26px 4px var(--mood-glow, rgba(188, 165, 255, .42)),
-      0 0 60px 14px var(--mood-glow-soft, rgba(188, 165, 255, .20)),
+      0 0 24px 2px var(--mood-glow, rgba(188, 165, 255, .24)),
+      0 0 52px 8px var(--mood-glow-soft, rgba(188, 165, 255, .10)),
       0 16px 36px rgba(14, 8, 48, .38),
       0 0 0 14px rgba(125, 204, 245, .5);
   }
@@ -407,7 +437,18 @@ body.page-display {
 /* ── 꼬리말 ─────────────────────────────────────────────────────────── */
 
 /* 모니터 하단 따뜻한 한 줄 문구 — 꼬리말 바로 위, 가운데 한 줄.
-   기존 알약·갤러리 주소·맨 아래 keyHint·벽 페이드 마스크는 그대로 둡니다. */
+   스크롤 벽과의 경계(.d-edge)는 페이드 없이 딱 잘리는 하드 엣지 + 2px 구분선입니다.
+   기존 알약·갤러리 주소·맨 아래 keyHint 배치는 그대로 둡니다. */
+
+/* 벽 하단 하드 엣지 경계선 — 스크롤 벽 바로 밑(0px), 문구 위 14px 여백. */
+.d-edge {
+  flex: none;
+  height: 2px;
+  margin: 0 0 14px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .22);
+}
+
 .d-tagline {
   flex: none;
   display: flex;

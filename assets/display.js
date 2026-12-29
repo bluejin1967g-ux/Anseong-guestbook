@@ -40,10 +40,10 @@
   document.title = (ex.title || '감상일기') + ' · 감상일기 모니터';
 
   var bindings = {
+    // 2026-12-30: 전시 기간 줄(.d-period)은 모니터에서 빼기로 해 period 바인딩도 없앰(제목·부제·구역만).
     label: ex.label,
     museum: ex.museum,
     subtitle: ex.subtitle,
-    period: ex.period,
     venues: (ex.venues || []).map(function (v) { return v.name; }).join(' · '),
     venueAddresses: (ex.venues || []).map(function (v) { return v.name + ' ' + v.address; }).join(' · ')
   };
@@ -116,8 +116,9 @@
   var H = 0;
   var cycleH = 0;
 
-  // 새 카드 맨 위(되감림 위치)에서도 테이프와 윗선이 위쪽 페이드 마스크(44px)에
-  // 잘리지 않도록, 시작 위치를 트랙을 이만큼 아래로 내린 지점(offset 음수)으로 둡니다.
+  // 새 카드 맨 위(되감림 위치)에서도 테이프와 카드 윗선이 벽 위쪽 하드 엣지에서 잘리지 않도록,
+  // 시작 위치를 트랙을 이만큼 아래로 내린 지점(offset 음수)으로 둡니다.
+  // (2026-12-30 상단 페이드 마스크는 없어졌지만 시작 위치 84px은 그대로 유지)
   // 스크롤이 계속 올라가 offset이 H에 닿으면 0으로 되감는데, H는 한 바퀴(cycleH)의
   // 정수배라 되감는 순간에도 화면 내용이 이어져 끊김 없이 반복됩니다.
   var TOP_INSET = 84;
@@ -130,7 +131,7 @@
   var arrivalHideTimer = null;
   var refreshTimer = null;
 
-  // '#ffaacd' → 'rgba(255, 170, 205, 0.42)'. 색이 이상하면 기본 여운 색으로.
+  // '#ffaacd' → 'rgba(255, 170, 205, 0.24)'. 색이 이상하면 기본 여운 색으로.
   function hexToRgba(hex, alpha) {
     var h = String(hex || '').replace('#', '');
     if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
@@ -151,8 +152,9 @@
     var moodColor = store.moodColor(entry.mood);
     card.style.setProperty('--mood', moodColor);
     // 카드 뒤 마음 색 은은한 글로우(display.css .d-card box-shadow) — rgba로 넘겨 구형 브라우저 안전
-    card.style.setProperty('--mood-glow', hexToRgba(moodColor, 0.42));
-    card.style.setProperty('--mood-glow-soft', hexToRgba(moodColor, 0.20));
+    // 2026-12-30: "약간 강하다" 피드백으로 α 0.42/0.20 → 0.24/0.10 (절반 수준, 은은하게)
+    card.style.setProperty('--mood-glow', hexToRgba(moodColor, 0.24));
+    card.style.setProperty('--mood-glow-soft', hexToRgba(moodColor, 0.10));
     card.setAttribute('data-id', entry.id);
     // 왼쪽: 마음 배지(원). 오른쪽 한 열: 닉네임 위, 감상 글 아래.
     // 카드 높이는 내용(배지 96px / 오른쪽 글줄)만큼만 자동으로 늘고 줄어든다.
