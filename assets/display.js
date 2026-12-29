@@ -130,10 +130,29 @@
   var arrivalHideTimer = null;
   var refreshTimer = null;
 
+  // '#ffaacd' → 'rgba(255, 170, 205, 0.42)'. 색이 이상하면 기본 여운 색으로.
+  function hexToRgba(hex, alpha) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (h.length === 6) {
+      var r = parseInt(h.substring(0, 2), 16);
+      var g = parseInt(h.substring(2, 4), 16);
+      var b = parseInt(h.substring(4, 6), 16);
+      if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
+        return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+      }
+    }
+    return 'rgba(188, 165, 255, ' + alpha + ')';
+  }
+
   function buildCard(entry) {
     var card = document.createElement('article');
     card.className = 'note-card d-card' + (newIds[entry.id] ? ' is-new' : '');
-    card.style.setProperty('--mood', store.moodColor(entry.mood));
+    var moodColor = store.moodColor(entry.mood);
+    card.style.setProperty('--mood', moodColor);
+    // 카드 뒤 마음 색 은은한 글로우(display.css .d-card box-shadow) — rgba로 넘겨 구형 브라우저 안전
+    card.style.setProperty('--mood-glow', hexToRgba(moodColor, 0.42));
+    card.style.setProperty('--mood-glow-soft', hexToRgba(moodColor, 0.20));
     card.setAttribute('data-id', entry.id);
     // 왼쪽: 마음 배지(원). 오른쪽 한 열: 닉네임 위, 감상 글 아래.
     // 카드 높이는 내용(배지 96px / 오른쪽 글줄)만큼만 자동으로 늘고 줄어든다.

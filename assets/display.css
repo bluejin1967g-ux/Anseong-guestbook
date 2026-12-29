@@ -232,6 +232,19 @@ body.page-display {
   align-items: flex-start;
   gap: 26px;
   padding: 30px 40px;
+  /* 2026-12-30: 마음 색 은은한 글로우.
+     카드 테두리(--mood)와 같은 색을 --mood-glow / --mood-glow-soft(JS에서 rgba로 넣음)로 받아
+     box-shadow 바깥쪽에 부드럽게 퍼뜨립니다.
+     - ::after + filter:blur + z-index:-1 대신 box-shadow를 쓴 이유: 새 글 is-new 카드의
+       popCard/glowCard 애니메이션이 transform을 쓰며 스태킹 컨텍스트를 만들기 때문에
+       z-index:-1 글로우가 카드 배경 위로 떠오르는 문제가 없고, 스크롤 트랙(will-change:transform)
+       합성 레이어 위에서 정적으로 그려져 매 프레임 다시 칠하지 않습니다.
+     - color-mix() 등 최신 문법 없이 rgba 문자열만 사용(구형 TV Chromium 안전). */
+  box-shadow:
+    0 0 26px 4px var(--mood-glow, rgba(188, 165, 255, .42)),
+    0 0 60px 14px var(--mood-glow-soft, rgba(188, 165, 255, .20)),
+    0 16px 36px rgba(14, 8, 48, .38),
+    inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 
 /* 오른쪽 한 열: 닉네임(위) + 감상 글(아래). 남는 너비를 모두 쓰고 줄바꿈은 안에서 처리 */
@@ -296,8 +309,20 @@ body.page-display {
 }
 
 @keyframes glowCard {
-  0%, 100% { box-shadow: 0 16px 36px rgba(14, 8, 48, .38), 0 0 0 0 rgba(125, 204, 245, 0); }
-  50% { box-shadow: 0 16px 36px rgba(14, 8, 48, .38), 0 0 0 14px rgba(125, 204, 245, .5); }
+  0%, 100% {
+    box-shadow:
+      0 0 26px 4px var(--mood-glow, rgba(188, 165, 255, .42)),
+      0 0 60px 14px var(--mood-glow-soft, rgba(188, 165, 255, .20)),
+      0 16px 36px rgba(14, 8, 48, .38),
+      0 0 0 0 rgba(125, 204, 245, 0);
+  }
+  50% {
+    box-shadow:
+      0 0 26px 4px var(--mood-glow, rgba(188, 165, 255, .42)),
+      0 0 60px 14px var(--mood-glow-soft, rgba(188, 165, 255, .20)),
+      0 16px 36px rgba(14, 8, 48, .38),
+      0 0 0 14px rgba(125, 204, 245, .5);
+  }
 }
 
 /* 도착 알림 / 일시정지 알림 */
@@ -380,6 +405,37 @@ body.page-display {
 }
 
 /* ── 꼬리말 ─────────────────────────────────────────────────────────── */
+
+/* 모니터 하단 따뜻한 한 줄 문구 — 꼬리말 바로 위, 가운데 한 줄.
+   기존 알약·갤러리 주소·맨 아래 keyHint·벽 페이드 마스크는 그대로 둡니다. */
+.d-tagline {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 0 0 10px;
+  font-family: var(--font-mood);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .06em;
+  color: #ffe4b8;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 0 18px rgba(255, 208, 130, .38), 0 2px 0 rgba(26, 16, 72, .28);
+}
+
+.d-tagline::before,
+.d-tagline::after {
+  content: "";
+  flex: 0 0 56px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 228, 184, 0), rgba(255, 228, 184, .55));
+}
+
+.d-tagline::after { transform: scaleX(-1); }
 
 .d-foot {
   position: relative;
