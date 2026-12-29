@@ -1,0 +1,52 @@
+/* ==========================================================================
+   전시장 회전 모니터 화면 (display-rotated.html)
+   가로 출력만 되는 스마트 TV를 물리적으로 90° 세워 쓸 때 쓰는 바깥 껍데기.
+   안쪽 iframe 은 display.html (1080×1920 세로 무대)을 그대로 띄우고,
+   assets/display-rotated.js 가 통째로 rotate(±90deg) + scale(s) 해서
+   가로 화면(1920×1080 논리 블록)에 꼭 맞춥니다.
+   ========================================================================== */
+
+html,
+body.page-display-rotated {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #241a55; /* 무대 바깥 여백(레터박스) 색 — display.css의 body 색과 동일 */
+  -webkit-text-size-adjust: 100%;
+}
+
+.rot-viewport {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background-color: #241a55;
+}
+
+/* 1080×1920 블록의 중심을 뷰포트 정중앙에 고정 (회전해도 중심이 그대로라 가운데 정렬) */
+.rot-block {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1080px;
+  height: 1920px;
+  margin-left: -540px;
+  margin-top: -960px;
+  transform-origin: 50% 50%;
+  -webkit-transform-origin: 50% 50%;
+  transform: rotate(90deg) scale(1);
+  -webkit-transform: rotate(90deg) scale(1);
+  will-change: transform;
+}
+
+.rot-frame {
+  display: block;
+  width: 1080px;
+  height: 1920px;
+  border: 0;
+  background-color: #241a55;
+}

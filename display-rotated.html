@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#241a55">
+  <meta name="description" content="어느 날, 공예가 내 삶으로 들어왔다 — 가로 출력만 되는 스마트 TV를 세로로 세워 쓰는 회전 모니터 화면 (display.html을 90° 돌려 표시)">
+  <title>감상일기 모니터 (회전) · 어느 날, 공예가 내 삶으로 들어왔다</title>
+  <link rel="stylesheet" href="assets/display-rotated.css">
+</head>
+<body class="page-display-rotated">
+  <!-- 세로로 세운 스마트 TV용: 안쪽 iframe은 display.html(1080×1920) 그대로,
+       이 페이지가 가로 출력 위에서 90° 돌려 화면에 꼭 맞춥니다. (assets/display-rotated.js) -->
+  <div class="rot-viewport" id="rotViewport">
+    <div class="rot-block" id="rotBlock">
+      <iframe id="rotFrame" class="rot-frame" src="display.html" width="1080" height="1920" scrolling="no" frameborder="0" title="감상일기 모니터 화면"></iframe>
+    </div>
+  </div>
+
+  <noscript>
+    <p style="padding:24px;text-align:center;color:#fff;">회전 모니터 화면을 보려면 브라우저의 자바스크립트를 켜 주세요.</p>
+  </noscript>
+
+  <script src="assets/display-rotated.js"></script>
+</body>
+</html>
