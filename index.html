@@ -104,9 +104,21 @@
     <p style="padding:24px;text-align:center;color:#fff;background:#352975;">감상일기를 남기려면 브라우저의 자바스크립트를 켜 주세요.</p>
   </noscript>
 
-  <script src="config.js?v=20261230b" defer></script>
-  <script src="store.js?v=20261230b" defer></script>
-  <script src="assets/brand.js?v=20261230b" defer></script>
-  <script src="assets/index.js?v=20261230b" defer></script>
+  <!-- 2026-12-30 TV·브라우저 캐시 대응 — HTML이 캐시돼 있어도 매번 새 스크립트를 받도록
+       버전 쿼리(?v=현재시각)를 붙여 순서대로 불러옵니다. (이전 정적 <script src> 대신) -->
+  <script>
+  (function () {
+    var files = ['config.js', 'store.js', 'assets/brand.js', 'assets/index.js'];
+    var v = String(Date.now());
+    function next(i) {
+      if (i >= files.length) return;
+      var s = document.createElement('script');
+      s.src = files[i] + '?v=' + v;
+      s.onload = s.onerror = function () { next(i + 1); };
+      document.body.appendChild(s);
+    }
+    next(0);
+  })();
+  </script>
 </body>
 </html>

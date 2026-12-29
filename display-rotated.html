@@ -13,7 +13,7 @@
        이 페이지가 가로 출력 위에서 90° 돌려 화면에 꼭 맞춥니다. (assets/display-rotated.js) -->
   <div class="rot-viewport" id="rotViewport">
     <div class="rot-block" id="rotBlock">
-      <iframe id="rotFrame" class="rot-frame" src="display.html" width="1080" height="1920" scrolling="no" frameborder="0" title="감상일기 모니터 화면"></iframe>
+      <iframe id="rotFrame" class="rot-frame" width="1080" height="1920" scrolling="no" frameborder="0" title="감상일기 모니터 화면"></iframe>
     </div>
   </div>
 
@@ -21,6 +21,17 @@
     <p style="padding:24px;text-align:center;color:#fff;">회전 모니터 화면을 보려면 브라우저의 자바스크립트를 켜 주세요.</p>
   </noscript>
 
-  <script src="assets/display-rotated.js"></script>
+  <!-- 2026-12-30 TV 캐시 대응 — 회전 껍데기 HTML이 캐시돼 있어도 안쪽 display.html과 스크립트를
+       버전 쿼리(?v=현재시각)로 새로 불러옵니다. -->
+  <script>
+  (function () {
+    var v = String(Date.now());
+    var frame = document.getElementById('rotFrame');
+    if (frame) frame.src = 'display.html?v=' + v;
+    var s = document.createElement('script');
+    s.src = 'assets/display-rotated.js?v=' + v;
+    document.body.appendChild(s);
+  })();
+  </script>
 </body>
 </html>
