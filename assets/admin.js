@@ -352,7 +352,7 @@
     top.appendChild(make('span', 'entry-nick', e.nickname));
     top.appendChild(make('span', 'entry-time', store.formatDateTime(e.createdAt)));
     if (e.hidden) top.appendChild(make('span', 'entry-badge', '숨김 — 모니터에 안 보임'));
-    if (e.vip) top.appendChild(make('span', 'entry-badge', 'VIP — 모니터에 늘 포함'));
+    if (e.vip) top.appendChild(make('span', 'entry-badge', '늘 보이기 — 모니터에 늘 포함'));
     card.appendChild(top);
 
     card.appendChild(make('p', 'entry-text', e.text));
@@ -367,7 +367,7 @@
     vipBox.checked = !!e.vip;
     vipBox.setAttribute('data-act', 'vip');
     vipLabel.appendChild(vipBox);
-    vipLabel.appendChild(document.createTextNode(' VIP'));
+    vipLabel.appendChild(document.createTextNode(' 늘 보이기'));
     var del = make('button', 'is-danger', '삭제');
     del.type = 'button';
     del.setAttribute('data-act', 'delete');
@@ -378,7 +378,7 @@
     return card;
   }
 
-  /* ── 숨기기 / 삭제 / VIP 체크박스 ──────────────────────────────── */
+  /* ── 숨기기 / 삭제 / 늘 보이기 체크박스 ──────────────────────────────── */
 
   listEl.addEventListener('change', function (ev) {
     var box = ev.target;
@@ -389,7 +389,7 @@
     var nextVip = box.checked;
     box.disabled = true;
     store.setVip(id, nextVip).then(function () {
-      toast(nextVip ? 'VIP로 지정했어요. 모니터가 돌리는 목록 안에 늘 포함돼요.' : 'VIP 지정을 풀었어요.');
+      toast(nextVip ? '늘 보이기로 체크했어요. 모니터가 돌리는 목록 안에 늘 포함돼요.' : '늘 보이기를 풀었어요.');
       return load();
     }).catch(function (err) {
       if (window.console) console.error(err);
@@ -448,7 +448,7 @@
     var list = state.entries.slice().sort(function (a, b) {
       return a.createdAt < b.createdAt ? -1 : (a.createdAt > b.createdAt ? 1 : 0);
     });
-    var header = ['번호', '작성 일시', '기분', '닉네임', '감상일기', '공개 상태', 'VIP', 'ID'];
+    var header = ['번호', '작성 일시', '기분', '닉네임', '감상일기', '공개 상태', '늘 보이기', 'ID'];
     var lines = [header.map(csvCell).join(',')];
     list.forEach(function (e, i) {
       lines.push([
@@ -458,7 +458,7 @@
         e.nickname,
         e.text,
         e.hidden ? '숨김' : '공개',
-        e.vip ? 'VIP' : '',
+        e.vip ? '늘 보이기' : '',
         e.id
       ].map(csvCell).join(','));
     });
