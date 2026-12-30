@@ -352,6 +352,7 @@
     top.appendChild(make('span', 'entry-nick', e.nickname));
     top.appendChild(make('span', 'entry-time', store.formatDateTime(e.createdAt)));
     if (e.hidden) top.appendChild(make('span', 'entry-badge', '숨김 — 모니터에 안 보임'));
+    if (e.vip) top.appendChild(make('span', 'entry-badge', 'VIP — 모니터에 늘 포함'));
     card.appendChild(top);
 
     card.appendChild(make('p', 'entry-text', e.text));
@@ -360,16 +361,43 @@
     var toggle = make('button', null, e.hidden ? '다시 보이기' : '숨기기');
     toggle.type = 'button';
     toggle.setAttribute('data-act', 'toggle');
+    var vipLabel = make('label', 'vip-check' + (e.vip ? ' is-on' : ''));
+    var vipBox = document.createElement('input');
+    vipBox.type = 'checkbox';
+    vipBox.checked = !!e.vip;
+    vipBox.setAttribute('data-act', 'vip');
+    vipLabel.appendChild(vipBox);
+    vipLabel.appendChild(document.createTextNode(' VIP'));
     var del = make('button', 'is-danger', '삭제');
     del.type = 'button';
     del.setAttribute('data-act', 'delete');
     actions.appendChild(toggle);
+    actions.appendChild(vipLabel);
     actions.appendChild(del);
     card.appendChild(actions);
     return card;
   }
 
-  /* ── 숨기기 / 삭제 ──────────────────────────────────────────────── */
+  /* ── 숨기기 / 삭제 / VIP 체크박스 ──────────────────────────────── */
+
+  listEl.addEventListener('change', function (ev) {
+    var box = ev.target;
+    if (!box || box.getAttribute('data-act') !== 'vip') return;
+    var card = box.closest('.entry-card');
+    if (!card) return;
+    var id = card.getAttribute('data-id');
+    var nextVip = box.checked;
+    box.disabled = true;
+    store.setVip(id, nextVip).then(function () {
+      toast(nextVip ? 'VIP로 지정했어요. 모니터가 돌리는 목록 안에 늘 포함돼요.' : 'VIP 지정을 풀었어요.');
+      return load();
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      box.disabled = false;
+      box.checked = !nextVip;
+      toast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  });
 
   listEl.addEventListener('click', function (ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-act]') : null;
@@ -420,7 +448,7 @@
     var list = state.entries.slice().sort(function (a, b) {
       return a.createdAt < b.createdAt ? -1 : (a.createdAt > b.createdAt ? 1 : 0);
     });
-    var header = ['번호', '작성 일시', '기분', '닉네임', '감상일기', '공개 상태', 'ID'];
+    var header = ['번호', '작성 일시', '기분', '닉네임', '감상일기', '공개 상태', 'VIP', 'ID'];
     var lines = [header.map(csvCell).join(',')];
     list.forEach(function (e, i) {
       lines.push([
@@ -430,6 +458,7 @@
         e.nickname,
         e.text,
         e.hidden ? '숨김' : '공개',
+        e.vip ? 'VIP' : '',
         e.id
       ].map(csvCell).join(','));
     });

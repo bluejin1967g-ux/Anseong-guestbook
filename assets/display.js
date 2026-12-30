@@ -400,7 +400,25 @@
   /* ── 데이터 새로 읽기 ───────────────────────────────────────────── */
 
   function signature(list) {
-    return list.map(function (e) { return e.id + ':' + e.text + ':' + e.mood + ':' + e.nickname; }).join('|');
+    return list.map(function (e) { return e.id + ':' + e.text + ':' + e.mood + ':' + e.nickname + (e.vip ? '★' : ''); }).join('|');
+  }
+
+  /* 모니터에 돌릴 목록 고르기 (2026-12-30 밤) — 관리자가 VIP로 지정한 글은
+     새 글이 와도 빠지지 않고 늘 MAX_RECENT개 안에 포함된다. 남은 자리만 최신 글부터 채운다.
+     (list는 최신 글이 앞인 순서 그대로 둔다.) VIP가 MAX_RECENT보다 많으면 VIP만 모두 돈다. */
+  function pickLoop(list) {
+    var vipCount = 0;
+    var i;
+    for (i = 0; i < list.length; i++) if (list[i].vip) vipCount++;
+    var slots = Math.max(0, MAX_RECENT - vipCount);
+    var out = [];
+    var filled = 0;
+    for (i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (e.vip) out.push(e);
+      else if (filled < slots) { out.push(e); filled++; }
+    }
+    return out;
   }
 
   // 이중 안전망(2026-12-30) — store.list가 이미 id가 '__'로 시작하는 예약 키(__settings 등)를
@@ -423,7 +441,7 @@
       var leadChanged = leadKey !== lastLeadKey;
       lastLeadKey = leadKey;
 
-      var loop = list.slice(0, MAX_RECENT);
+      var loop = pickLoop(list);
 
       if (!loop.length) hideArrival();
 

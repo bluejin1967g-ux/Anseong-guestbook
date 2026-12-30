@@ -7,7 +7,8 @@
  *   supabase : Supabase REST (3초 폴링 + 가능하면 supabase-js 실시간 구독)
  *
  * 데이터 모양(Entry)
- *   { id, text, mood, nickname, hidden, createdAt(ISO) }
+ *   { id, text, mood, nickname, hidden, vip, createdAt(ISO) }
+ *   vip: 관리자가 VIP로 지정한 글 — 모니터가 돌리는 개수(최근 N개) 안에 늘 포함된다. (2026-12-30 밤)
  */
 (function (global) {
   'use strict';
@@ -119,6 +120,7 @@
       mood: mood,
       nickname: nickname,
       hidden: raw.hidden === true || raw.hidden === 'true',
+      vip: raw.vip === true || raw.vip === 'true',
       createdAt: d.toISOString()
     };
   }
@@ -393,6 +395,11 @@
         persist(cur, 'hide');
         return Promise.resolve();
       },
+      setVip: function (id, vip) {
+        var cur = readCache().map(function (e) { return e.id === id ? Object.assign({}, e, { vip: !!vip }) : e; });
+        persist(cur, 'vip');
+        return Promise.resolve();
+      },
       remove: function (id) {
         persist(readCache().filter(function (e) { return e.id !== id; }), 'remove');
         return Promise.resolve();
@@ -499,6 +506,9 @@
           method: 'PATCH', prefer: 'return=minimal', body: { hidden: !!hidden }
         });
       },
+      setVip: function () {
+        return Promise.reject(new Error('VIP 지정은 Firebase 모드에서만 지원해요.'));
+      },
       remove: function (id) {
         return request('?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
       },
@@ -575,7 +585,7 @@
           if (v && typeof v === 'object') {
             out.push(normalizeEntry({
               id: key, text: v.text, mood: v.mood, nickname: v.nickname,
-              hidden: v.hidden, createdAt: v.createdAt || v.created_at
+              hidden: v.hidden, vip: v.vip, createdAt: v.createdAt || v.created_at
             }));
           }
         });
@@ -584,7 +594,7 @@
     }
 
     function signature(list) {
-      return list.map(function (e) { return e.id + (e.hidden ? 'h' : 'v'); }).join(',');
+      return list.map(function (e) { return e.id + (e.hidden ? 'h' : 'v') + (e.vip ? '★' : ''); }).join(',');
     }
 
     function check() {
@@ -610,6 +620,10 @@
       },
       setHidden: function (id, hidden) {
         return request(endpoint + '/' + encodeURIComponent(id) + '.json', { method: 'PATCH', body: { hidden: !!hidden } });
+      },
+      setVip: function (id, vip) {
+        // PATCH 병합이라 규칙의 newData 검증(text·nickname·mood)은 기존 값 그대로 통과합니다.
+        return request(endpoint + '/' + encodeURIComponent(id) + '.json', { method: 'PATCH', body: { vip: !!vip } });
       },
       remove: function (id) {
         return request(endpoint + '/' + encodeURIComponent(id) + '.json', { method: 'DELETE' });
@@ -765,6 +779,13 @@
     return Promise.resolve().then(function () {
       if (isReservedId(id)) throw reservedError();
       return adapter.setHidden(String(id), !!hidden);
+    });
+  };
+
+  store.setVip = function (id, vip) {
+    return Promise.resolve().then(function () {
+      if (isReservedId(id)) throw reservedError();
+      return adapter.setVip(String(id), !!vip);
     });
   };
 

@@ -389,6 +389,40 @@ body.page-admin {
 
 .entry-actions button.is-danger:hover { background: rgba(255, 90, 120, .28); }
 
+.entry-actions .vip-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1.5px solid rgba(255, 214, 120, .55);
+  border-radius: 999px;
+  background: rgba(255, 200, 80, .12);
+  color: #ffe6a8;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+
+.entry-actions .vip-check:hover { background: rgba(255, 200, 80, .24); }
+
+.entry-actions .vip-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #ffc857;
+  cursor: pointer;
+}
+
+.entry-actions .vip-check.is-on {
+  border-color: rgba(255, 214, 120, .9);
+  background: rgba(255, 200, 80, .45);
+  color: #2a1f00;
+}
+
+.entry-actions .vip-check.is-on:hover { background: rgba(255, 200, 80, .58); }
+
 .a-empty {
   padding: 46px 0;
   text-align: center;
