@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebase 규칙 복사</title>
+<style>
+  body { font-family: -apple-system, "Malgun Gothic", sans-serif; padding: 24px; background: #f6f4ef; color: #2b2b2b; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  p { font-size: 16px; line-height: 1.6; margin: 0 0 16px; }
+  button { font-size: 20px; font-weight: 700; padding: 14px 26px; border: 0; border-radius: 10px; background: #1f7a5c; color: #fff; cursor: pointer; }
+  button:active { background: #165a43; }
+  #ok { margin-left: 10px; font-size: 16px; color: #1f7a5c; font-weight: 700; }
+  pre { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; margin-top: 18px; }
+  a { color: #1f5fa8; font-size: 16px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Firebase 규칙 복사</h1>
+<p>1. 아래 <b>규칙 복사</b> 버튼을 누르세요.<br>
+2. 파이어베이스 규칙 화면을 열어 기존 글자를 전부 지우고(컨트롤 A → Delete) 붙여넣으세요(컨트롤 V).<br>
+3. <b>게시</b>를 누르면 끝.</p>
+<button id="copyBtn">규칙 복사</button><span id="ok"></span>
+<p style="margin-top:18px">파이어베이스 규칙 화면: <a href="https://console.firebase.google.com/project/anseong-guestbook/database/anseong-guestbook-default-rtdb/rules" target="_blank" rel="noopener">console.firebase.google.com 에서 열기</a></p>
+<pre id="rules">{
+  "rules": {
+    "entries": {
+      ".read": true,
+      ".indexOn": ["createdAt"],
+      "$id": {
+        ".write": "(auth != null &amp;&amp; auth.token.email_verified == true &amp;&amp; (auth.token.email == 'bluejin1967g@gmail.com' || auth.token.email == '225namu@gmail.com')) || ($id.beginsWith('g') &amp;&amp; !data.exists() &amp;&amp; newData.exists() &amp;&amp; newData.child('text').isString() &amp;&amp; newData.child('text').val().length > 0 &amp;&amp; newData.child('text').val().length &lt;= 120 &amp;&amp; newData.child('nickname').isString() &amp;&amp; newData.child('nickname').val().length &lt;= 12 &amp;&amp; (newData.child('mood').val() === '설렘' || newData.child('mood').val() === '감동' || newData.child('mood').val() === '여운' || newData.child('mood').val() === '평온' || newData.child('mood').val() === '위로') &amp;&amp; newData.child('hidden').val() == false &amp;&amp; newData.child('vip').val() == null &amp;&amp; newData.child('createdAt').isString())"
+      }
+    }
+  }
+}</pre>
+<script>
+var text = document.getElementById('rules').textContent;
+document.getElementById('copyBtn').addEventListener('click', function () {
+  function done() { document.getElementById('ok').textContent = '복사됐어요!'; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else { fallback(); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { alert('직접 선택해서 복사해 주세요.'); }
+    document.body.removeChild(ta);
+  }
+});
+</script>
+</body>
+</html>
