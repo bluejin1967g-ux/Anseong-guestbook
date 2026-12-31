@@ -5,6 +5,11 @@
   var cfg = window.GUESTBOOK_CONFIG || {};
   var store = window.GuestbookStore;
   var SESSION_KEY = 'anseong-guestbook-admin-unlocked';
+  var GOOGLE_EMAIL_KEY = 'anseong-guestbook-admin-email';
+  var googleCfg = (cfg.admin && cfg.admin.google) || {};
+  var googleEnabled = googleCfg.enabled === true && !!googleCfg.apiKey;
+  var firebaseAuth = null;
+  var googleBusy = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -23,6 +28,9 @@
   var listEl = $('list');
   var listEmpty = $('listEmpty');
   var toastEl = $('toast');
+  var googleBtn = $('googleBtn');
+  var googleError = $('googleError');
+  var gateOr = $('gateOr');
 
   var state = { entries: [], query: '', filter: 'all', unlocked: false };
   var toastTimer = null;
@@ -96,7 +104,8 @@
 
   function lock() {
     state.unlocked = false;
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(GOOGLE_EMAIL_KEY); } catch (e) { /* ignore */ }
+    if (firebaseAuth) { try { firebaseAuth.signOut(); } catch (e) { /* ignore */ } }
     app.hidden = true;
     gate.hidden = false;
     pinInput.value = '';
@@ -543,6 +552,119 @@
     }).then(function () { btn.disabled = false; });
   });
 
+  /* ── 구글 로그인 (2027-01-01 추가) ─────────────────────────────────
+     Firebase Authentication의 Google 공급업체로 로그인하고,
+     config.js의 admin.google.allowedEmails에 있는 계정만 관리자 화면을 엽니다.
+     PIN은 보조 수단으로 남겨 둡니다. */
+
+  function allowedEmails() {
+    var list = googleCfg.allowedEmails || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) out.push(String(list[i]).trim().toLowerCase());
+    return out;
+  }
+
+  function isAllowedEmail(email) {
+    return allowedEmails().indexOf(String(email || '').trim().toLowerCase()) !== -1;
+  }
+
+  function showGoogleError(text) {
+    if (!googleError) return;
+    googleError.textContent = text;
+    googleError.hidden = false;
+  }
+
+  function ensureFirebaseApp() {
+    if (!window.firebase.apps || !window.firebase.apps.length) {
+      window.firebase.initializeApp({
+        apiKey: googleCfg.apiKey,
+        authDomain: googleCfg.authDomain,
+        projectId: googleCfg.projectId
+      });
+    }
+    firebaseAuth = window.firebase.auth();
+    return firebaseAuth;
+  }
+
+  function loadFirebaseAuth() {
+    if (window.firebase && window.firebase.auth) {
+      return Promise.resolve(ensureFirebaseApp());
+    }
+    var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    var urls = [base + 'firebase-app-compat.js', base + 'firebase-auth-compat.js'];
+    return new Promise(function (resolve, reject) {
+      var i = 0;
+      function next() {
+        if (i >= urls.length) {
+          try { resolve(ensureFirebaseApp()); } catch (e) { reject(e); }
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = urls[i++];
+        s.async = true;
+        s.onload = next;
+        s.onerror = function () { reject(new Error('sdk-load-failed')); };
+        document.head.appendChild(s);
+      }
+      next();
+    });
+  }
+
+  function openByGoogle(user) {
+    if (!user || !isAllowedEmail(user.email)) {
+      showGoogleError('관리자로 등록된 계정이 아니에요: ' + (user && user.email ? user.email : '알 수 없는 계정'));
+      if (firebaseAuth) { try { firebaseAuth.signOut(); } catch (e) { /* ignore */ } }
+      return false;
+    }
+    try {
+      sessionStorage.setItem(SESSION_KEY, '1');
+      sessionStorage.setItem(GOOGLE_EMAIL_KEY, user.email);
+    } catch (e) { /* ignore */ }
+    unlock();
+    toast(user.email + ' 계정으로 로그인했어요.');
+    return true;
+  }
+
+  function signInWithGoogle() {
+    if (!googleEnabled || googleBusy) return;
+    googleBusy = true;
+    var btn = googleBtn;
+    if (btn) btn.disabled = true;
+    if (googleError) googleError.hidden = true;
+
+    loadFirebaseAuth().then(function (auth) {
+      var provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      return auth.signInWithPopup(provider).catch(function (err) {
+        var code = (err && err.code) || '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          return auth.signInWithRedirect(provider);
+        }
+        throw err;
+      });
+    }).then(function (result) {
+      if (result && result.user) openByGoogle(result.user);
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      var code = (err && err.code) || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      if (err && err.message === 'sdk-load-failed') showGoogleError('인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
+      else if (code === 'auth/network-request-failed') showGoogleError('인터넷 연결이 약해요. 다시 시도해 주세요.');
+      else showGoogleError('구글 로그인에 실패했어요. 다시 시도해 주세요.');
+    }).then(function () {
+      googleBusy = false;
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  function resumeGoogleSession() {
+    loadFirebaseAuth().then(function (auth) {
+      return auth.getRedirectResult().then(function (res) {
+        if (res && res.user) openByGoogle(res.user);
+      });
+    }).catch(function () { /* 오프라인이거나 SDK를 못 불러오면 PIN으로 들어갈 수 있게 둡니다 */ });
+  }
+
   /* ── 잠금 화면 이벤트 ───────────────────────────────────────────── */
 
   gateForm.addEventListener('submit', function (ev) {
@@ -559,7 +681,14 @@
 
   /* ── 시작 ───────────────────────────────────────────────────────── */
 
-  try {
-    if (sessionStorage.getItem(SESSION_KEY) === '1') unlock();
-  } catch (e) { /* ignore */ }
+  if (googleBtn) {
+    googleBtn.hidden = !googleEnabled;
+    googleBtn.addEventListener('click', signInWithGoogle);
+  }
+  if (gateOr) gateOr.hidden = !googleEnabled;
+
+  var startUnlocked = false;
+  try { startUnlocked = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { /* ignore */ }
+  if (startUnlocked) unlock();
+  else if (googleEnabled) resumeGoogleSession();
 })();

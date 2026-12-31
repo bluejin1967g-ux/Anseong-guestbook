@@ -75,7 +75,23 @@ window.GUESTBOOK_CONFIG = {
 
   /* ── 관리자 페이지(admin.html) ──────────────────────────────── */
   admin: {
-    pin: '3560'                  // 화면 잠금용 PIN. README의 '보안 주의'를 꼭 읽어 주세요.
+    pin: '3560',                 // 보조 잠금용 PIN. README의 '보안 주의'를 꼭 읽어 주세요.
+
+    /* 2027-01-01 추가 — 구글 로그인 (Firebase Authentication · Google 공급업체)
+       Firebase 콘솔에서 Google 공급업체를 켜고 승인된 도메인에
+       bluejin1967g-ux.github.io 를 추가한 뒤 아래 값을 넣었습니다.
+       allowedEmails 에 있는 구글 계정만 관리자 화면이 열립니다.
+       (apiKey 는 Firebase 웹 앱 공개 설정값이라 공개돼 있어도 괜찮습니다.) */
+    google: {
+      enabled: true,
+      apiKey: 'AIzaSyBOrNEOguYA3_8ONI8uG_1Bw-qb8WQogAA',
+      authDomain: 'anseong-guestbook.firebaseapp.com',
+      projectId: 'anseong-guestbook',
+      allowedEmails: [
+        'bluejin1967g@gmail.com',   // 대표님
+        '225namu@gmail.com'         // 클라이언트
+      ]
+    }
   },
 
   /* ── 데모용 샘플 데이터 ─────────────────────────────────────── */

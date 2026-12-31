@@ -18,6 +18,11 @@
       <h1 class="gate-title" id="gateTitle">감상일기 관리</h1>
       <p class="gate-sub">어느 날, 공예가 내 삶으로 들어왔다</p>
 
+      <!-- 구글 로그인 (2027-01-01 추가) — config.js의 admin.google.enabled 가 true일 때만 보입니다 -->
+      <button type="button" class="btn btn-primary gate-btn gate-google" id="googleBtn" hidden>Google 계정으로 로그인</button>
+      <p class="gate-error" id="googleError" role="alert" hidden></p>
+      <p class="gate-or" id="gateOr" hidden>또는 관리자 PIN</p>
+
       <form id="gateForm" novalidate>
         <label class="gate-label" for="pinInput">관리자 PIN</label>
         <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN 입력">
@@ -26,7 +31,7 @@
       </form>
 
       <p class="gate-hint">
-        PIN은 <code>config.js</code>의 <code>admin.pin</code>에서 바꿀 수 있어요.<br>
+        구글 로그인 계정은 <code>config.js</code>의 <code>admin.google.allowedEmails</code>, PIN은 <code>admin.pin</code>에서 바꿀 수 있어요.<br>
         이 잠금은 화면을 가리는 용도예요. 실제 보안은 README의 ‘보안 주의’를 확인해 주세요.
       </p>
     </section>

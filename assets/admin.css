@@ -122,6 +122,16 @@ body.page-admin {
   font-size: 20px;
 }
 
+.gate-google { margin-top: 26px; }
+
+.gate-or {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lavender);
+  text-align: center;
+}
+
 .gate-hint {
   margin-top: 22px;
   font-size: 13px;
