@@ -75,7 +75,7 @@ window.GUESTBOOK_CONFIG = {
 
   /* ── 관리자 페이지(admin.html) ──────────────────────────────── */
   admin: {
-    pin: '3560',                 // 보조 잠금용 PIN. README의 '보안 주의'를 꼭 읽어 주세요.
+    pin: '',                     // 2027-01-01 대표님 요청으로 PIN 문 닫음 — 구글 로그인만 사용합니다. (값을 넣으면 PIN도 다시 열림)
 
     /* 2027-01-01 추가 — 구글 로그인 (Firebase Authentication · Google 공급업체)
        Firebase 콘솔에서 Google 공급업체를 켜고 승인된 도메인에

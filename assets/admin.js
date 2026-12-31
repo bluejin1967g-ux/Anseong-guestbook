@@ -685,7 +685,9 @@
     googleBtn.hidden = !googleEnabled;
     googleBtn.addEventListener('click', signInWithGoogle);
   }
-  if (gateOr) gateOr.hidden = !googleEnabled;
+  if (gateOr) gateOr.hidden = true;
+  // 2027-01-01 대표님 요청 — PIN 문은 닫고 구글 로그인만 남깁니다.
+  if (googleEnabled && gateForm) gateForm.hidden = true;
 
   var startUnlocked = false;
   try { startUnlocked = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { /* ignore */ }

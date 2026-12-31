@@ -274,7 +274,7 @@ supabase: {
 
 이 앱은 **공개 전시장 방명록**이라 민감한 개인정보를 받지 않습니다. 다만 아래를 알고 운영해 주세요.
 
-- **관리자 PIN은 보조 잠금용**입니다. `admin.html` 소스와 `config.js`를 보면 PIN을 알 수 있으므로 “실수로 누가 열지 않게 막는 잠금” 정도로 보세요. **2027-01-01부터 관리자 화면은 Firebase Authentication의 구글 로그인을 먼저 내밀고**, `config.js`의 `admin.google.allowedEmails`에 적힌 구글 계정만 통과합니다(대표님 `bluejin1967g@gmail.com`, 클라이언트 `225namu@gmail.com`). PIN 3560은 보조로 남아 있습니다.
+- **관리자 PIN은 보조 잠금용**입니다. `admin.html` 소스와 `config.js`를 보면 PIN을 알 수 있으므로 “실수로 누가 열지 않게 막는 잠금” 정도로 보세요. **2027-01-01부터 관리자 화면은 Firebase Authentication의 구글 로그인을 먼저 내밀고**, `config.js`의 `admin.google.allowedEmails`에 적힌 구글 계정만 통과합니다(대표님 `bluejin1967g@gmail.com`, 클라이언트 `225namu@gmail.com`). PIN 문은 닫았습니다(PIN 3560으로는 못 들어옵니다).
   - 콘솔 설정(이미 완료): Authentication → 로그인 방법 → Google 사용 설정, Settings → 승인된 도메인에 `bluejin1967g-ux.github.io` 추가.
   - 계정을 바꾸려면 `config.js`의 `admin.google.allowedEmails`만 고치면 됩니다. 구글 로그인을 빼려면 `admin.google.enabled: false`로.
   - 관리자 화면은 로그인 버튼을 누를 때만 Firebase Auth SDK를 `www.gstatic.com`에서 불러옵니다(인터넷 필요). 오프라인이면 PIN으로 들어가면 됩니다.
