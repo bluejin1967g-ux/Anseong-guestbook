@@ -46,6 +46,13 @@
 
   var store = {};
 
+  /* 2027-01-01 추가 — 관리자 화면이 구글 로그인(ID 토큰)을 Firebase 요청에 실어 보냅니다.
+     방문자·모니터 화면은 이 공급자가 없어서 예전처럼 토큰 없이 요청합니다. */
+  var authTokenProvider = null;
+  store.setAuthTokenProvider = function (fn) {
+    authTokenProvider = typeof fn === 'function' ? fn : null;
+  };
+
   /* ───────────────────────── 공용 도우미 ───────────────────────── */
 
   function getConfig() {
@@ -563,10 +570,19 @@
 
     function request(url, opts) {
       opts = opts || {};
-      return global.fetch(url, {
-        method: opts.method || 'GET',
-        headers: opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+      var tokenP = Promise.resolve(null);
+      if (authTokenProvider) {
+        try { tokenP = Promise.resolve(authTokenProvider()).catch(function () { return null; }); }
+        catch (e) { tokenP = Promise.resolve(null); }
+      }
+      return tokenP.then(function (tok) {
+        var full = url;
+        if (tok) full += (url.indexOf('?') >= 0 ? '&' : '?') + 'auth=' + encodeURIComponent(tok);
+        return global.fetch(full, {
+          method: opts.method || 'GET',
+          headers: opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+          body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+        });
       }).then(function (res) {
         return res.text().then(function (txt) {
           if (!res.ok) throw new Error('Firebase ' + res.status + ' ' + String(txt || '').slice(0, 200));

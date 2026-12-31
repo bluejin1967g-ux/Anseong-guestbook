@@ -586,9 +586,20 @@
     return firebaseAuth;
   }
 
+  function installTokenProvider(auth) {
+    if (store && typeof store.setAuthTokenProvider === 'function') {
+      store.setAuthTokenProvider(function () {
+        var u = auth && auth.currentUser;
+        if (!u) return null;
+        return u.getIdToken();
+      });
+    }
+    return auth;
+  }
+
   function loadFirebaseAuth() {
     if (window.firebase && window.firebase.auth) {
-      return Promise.resolve(ensureFirebaseApp());
+      return Promise.resolve(ensureFirebaseApp()).then(installTokenProvider);
     }
     var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     var urls = [base + 'firebase-app-compat.js', base + 'firebase-auth-compat.js'];
@@ -607,7 +618,7 @@
         document.head.appendChild(s);
       }
       next();
-    });
+    }).then(installTokenProvider);
   }
 
   function openByGoogle(user) {
@@ -657,12 +668,25 @@
     });
   }
 
-  function resumeGoogleSession() {
+  function resumeGoogleSession(hadSession) {
     loadFirebaseAuth().then(function (auth) {
-      return auth.getRedirectResult().then(function (res) {
-        if (res && res.user) openByGoogle(res.user);
+      var ready = typeof auth.authStateReady === 'function' ? auth.authStateReady() : Promise.resolve();
+      return Promise.resolve(ready).catch(function () {}).then(function () {
+        return auth.getRedirectResult().catch(function () { return null; });
+      }).then(function (res) {
+        var user = (res && res.user) || auth.currentUser;
+        if (user && isAllowedEmail(user.email)) {
+          if (!state.unlocked) openByGoogle(user);
+          return;
+        }
+        // 로그인 상태가 없으면 세션 표시를 지우고 로그인 화면에 머뭅니다.
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+        if (user) showGoogleError('관리자로 등록된 계정이 아니에요: ' + user.email);
       });
-    }).catch(function () { /* 오프라인이거나 SDK를 못 불러오면 PIN으로 들어갈 수 있게 둡니다 */ });
+    }).catch(function () {
+      // 오프라인이거나 SDK를 못 불러오면: 이전 세션이 있으면 화면만 열어 둡니다.
+      if (hadSession && !state.unlocked) unlock();
+    });
   }
 
   /* ── 잠금 화면 이벤트 ───────────────────────────────────────────── */
@@ -691,6 +715,6 @@
 
   var startUnlocked = false;
   try { startUnlocked = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { /* ignore */ }
-  if (startUnlocked) unlock();
-  else if (googleEnabled) resumeGoogleSession();
+  if (googleEnabled) resumeGoogleSession(startUnlocked);
+  else if (startUnlocked) unlock();
 })();

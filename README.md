@@ -122,7 +122,7 @@ py -m http.server 8080
 
 1. [console.firebase.google.com](https://console.firebase.google.com) → 프로젝트 만들기
 2. 왼쪽 **빌드 → Realtime Database → 데이터베이스 만들기** (위치: 예 `asia-southeast1`) → **잠금 모드**로 시작
-3. **규칙(Rules)** 탭에 아래를 붙여넣고 게시합니다. 글자 수·느낌 값을 제한하는 규칙입니다.
+3. **규칙(Rules)** 탭에 아래를 붙여넣고 게시합니다. **2027-01-01 강화본** — 방문자는 새 글 쓰기만(고치기·지우기 불가), 숨김·VIP·삭제·모니터 설정은 관리자 구글 계정만 할 수 있습니다.
 
 ```json
 {
@@ -131,14 +131,14 @@ py -m http.server 8080
       ".read": true,
       ".indexOn": ["createdAt"],
       "$id": {
-        ".write": "(newData.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 120 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 12 && (newData.child('mood').val() === '설렘' || newData.child('mood').val() === '감동' || newData.child('mood').val() === '여운' || newData.child('mood').val() === '평온' || newData.child('mood').val() === '위로')) || !newData.exists()"
+        ".write": "(auth != null && auth.token.email_verified == true && (auth.token.email == 'bluejin1967g@gmail.com' || auth.token.email == '225namu@gmail.com')) || ($id.beginsWith('g') && !data.exists() && newData.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 120 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 12 && (newData.child('mood').val() === '설렘' || newData.child('mood').val() === '감동' || newData.child('mood').val() === '여운' || newData.child('mood').val() === '평온' || newData.child('mood').val() === '위로') && newData.child('hidden').val() == false && newData.child('vip').val() == null && newData.child('createdAt').isString())"
       }
     }
   }
 }
 ```
 
-> **2026-12-30 — 모니터 설정도 같은 규칙 안에서 저장합니다**: 관리자 화면의 ‘모니터 설정’(돌림 글 수 1~100 · 스크롤 속도 1~10단계)은 별도 `settings` 노드를 만들지 않고, 이미 읽기·쓰기가 허용된 `entries` 아래의 **예약 키 `entries/__settings`** 에 방명록과 같은 모양(`text`에 설정 JSON 문자열 120자 이내, `nickname: '설정'`, `mood: '평온'`)으로 저장합니다. 그래서 **Firebase 규칙을 다시 게시할 필요가 없습니다** — 위 규칙이 이미 게시되어 있으면 설정 저장도 바로 동작합니다. `__`로 시작하는 키는 방명록 목록·개수·CSV·모니터·새 글 알림에서 모두 제외되며, 숨김·삭제로 바뀌지 않습니다(전체 삭제를 해도 `__settings`는 남아 설정이 보존됩니다). 설정이 없거나 읽을 수 없으면 모니터는 `config.js`의 기본값(`maxVisibleRecent` 50 · `scrollSpeedPxPerSec` 84)으로 돕니다.
+> **2026-12-30 — 모니터 설정도 같은 규칙 안에서 저장합니다**: 관리자 화면의 ‘모니터 설정’(돌림 글 수 1~100 · 스크롤 속도 1~10단계)은 별도 `settings` 노드를 만들지 않고, 이미 읽기·쓰기가 허용된 `entries` 아래의 **예약 키 `entries/__settings`** 에 방명록과 같은 모양(`text`에 설정 JSON 문자열 120자 이내, `nickname: '설정'`, `mood: '평온'`)으로 저장합니다. 2027-01-01 규칙 강화본에서는 `__settings` 쓰기도 관리자 구글 계정만 할 수 있습니다. `__`로 시작하는 키는 방명록 목록·개수·CSV·모니터·새 글 알림에서 모두 제외되며, 숨김·삭제로 바뀌지 않습니다(전체 삭제를 해도 `__settings`는 남아 설정이 보존됩니다). 설정이 없거나 읽을 수 없으면 모니터는 `config.js`의 기본값(`maxVisibleRecent` 50 · `scrollSpeedPxPerSec` 84)으로 돕니다.
 
 4. **데이터** 탭에서 데이터베이스 주소를 확인합니다. 예: `https://anseong-guestbook-default-rtdb.firebaseio.com` (지역을 `asia-southeast1`로 만들면 `https://anseong-guestbook-default-rtdb.asia-southeast1.firebasedatabase.app` 형태입니다.)
 5. `config.js`를 아래처럼 고쳐 저장(커밋)합니다. (이 저장소는 이미 아래 주소로 설정되어 있습니다.)
