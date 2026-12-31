@@ -274,7 +274,11 @@ supabase: {
 
 이 앱은 **공개 전시장 방명록**이라 민감한 개인정보를 받지 않습니다. 다만 아래를 알고 운영해 주세요.
 
-- **관리자 PIN은 화면 잠금용**입니다. `admin.html` 소스와 `config.js`를 보면 PIN을 알 수 있으므로 “실수로 누가 열지 않게 막는 잠금” 정도로 보세요. 진짜 보안이 필요하면 Firebase Authentication / Supabase Auth로 관리자 계정을 따로 만드는 강화 작업이 필요합니다.
+- **관리자 PIN은 보조 잠금용**입니다. `admin.html` 소스와 `config.js`를 보면 PIN을 알 수 있으므로 “실수로 누가 열지 않게 막는 잠금” 정도로 보세요. **2027-01-01부터 관리자 화면은 Firebase Authentication의 구글 로그인을 먼저 내밀고**, `config.js`의 `admin.google.allowedEmails`에 적힌 구글 계정만 통과합니다(대표님 `bluejin1967g@gmail.com`, 클라이언트 `225namu@gmail.com`). PIN 3560은 보조로 남아 있습니다.
+  - 콘솔 설정(이미 완료): Authentication → 로그인 방법 → Google 사용 설정, Settings → 승인된 도메인에 `bluejin1967g-ux.github.io` 추가.
+  - 계정을 바꾸려면 `config.js`의 `admin.google.allowedEmails`만 고치면 됩니다. 구글 로그인을 빼려면 `admin.google.enabled: false`로.
+  - 관리자 화면은 로그인 버튼을 누를 때만 Firebase Auth SDK를 `www.gstatic.com`에서 불러옵니다(인터넷 필요). 오프라인이면 PIN으로 들어가면 됩니다.
+  - 이 잠금은 화면 문지기일 뿐 DB 규칙은 그대로 열려 있어, 진짜 보안이 필요하면 인증 기반 규칙 강화가 따로 필요합니다.
 - **Firebase `databaseURL` / Supabase `anonKey`는 원래 공개되는 값**입니다. 보안은 규칙(§3-2, §3-3)이 담당합니다. 위 규칙은 글자 수·느낌 값은 막지만, **숨김·삭제 권한은 관리자 페이지에서만 쓰도록 규칙상 열어 둔 상태**입니다. (전시 기간 중에는 관리자 페이지로 상시 백업·관리하고, 누군가 API를 직접 호출해 지우는 상황까지 막아야 한다면 인증 기반 규칙 강화가 필요합니다.)
 - **비속어·링크 필터**는 `config.js`의 `bannedWords` 목록에 따른 간단한 차단입니다. 완벽하지 않으므로 관리자 화면에서 **숨기기/삭제**로 보완하세요. 운영 중 문제 표현이 보이면 `bannedWords`에 추가하면 됩니다.
 - 방문자 화면은 글을 **텍스트로만** 표시해 HTML/스크립트가 실행되지 않습니다.
